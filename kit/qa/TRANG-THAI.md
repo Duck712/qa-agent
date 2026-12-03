@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 
 ## Lượt đang chạy
-<!-- Việc lặp dài (skill qa §6): ghi sau mỗi đơn vị. Nhiều phiên: mỗi phiên một tiểu mục `### <phiên>`. Xong lượt → thay bằng 1 dòng ở phần dưới. -->
+<!-- Việc lặp dài (skill qa §6): ghi sau mỗi đơn vị. Nhiều phiên: mỗi phiên một tiểu mục `### <phiên>`. Xong lượt → thay bằng 1 dòng ở phần dưới.
+     Mỗi đơn vị: đã xong (kết quả) · chỗ cần người dùng xem · đơn vị tiếp · câu hỏi chờ · lời dặn chưa thành luật · việc dở. -->
 
 ## Trạng thái chung

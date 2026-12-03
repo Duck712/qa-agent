@@ -107,6 +107,9 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    dòng `Đơn vị việc & xong khi:` (chưa có → đề xuất theo việc đang làm, hỏi người dùng **một lần**). Đạt → báo theo
    luật 14 rồi dừng hoặc sang đơn vị tiếp đã được giao. Không tự lan sang việc chưa được nhờ (cập nhật file tổng hợp /
    kế hoạch / bàn giao, dọn dữ liệu, sửa công cụ ngoài phạm vi) — thấy cần thì đề xuất trong báo cáo. (bài học từ dự án)
+14. **Báo theo khuôn.** (1) Câu đầu là kết luận (xong / đạt / có lỗi / bị chặn) + căn cứ ngắn; (2) số liệu (bảng ngắn);
+   (3) đã review gì, sửa gì; (4) việc cần người dùng quyết, đánh số; (5) file đã đổi. Không kể lại từng thao tác —
+   chi tiết nằm trong file kết quả.
 
 ## 2. Danh mục việc QA
 
@@ -218,7 +221,8 @@ Chi tiết (hai tầng dự án / kho chung, khi nào ghi / đọc, quy trình b
   có thể mất → cuối lượt dễ làm ẩu. Xong mỗi đơn vị (hỏi người dùng độ lớn đơn vị một lần, ghi DECISIONS): ghi mục 「Lượt đang
   chạy」 của `qa/TRANG-THAI.md` (đơn vị đã xong + kết quả, chỗ cần người dùng xem, đơn vị tiếp, câu hỏi chờ, lời dặn chưa thành
   luật, việc dở); soát mọi điều người dùng quyết trong chat đã vào DECISIONS, bug đã vào BUGS; nhắn người dùng gõ `/clear` rồi
-  bảo chạy tiếp (agent không tự xoá được). Phiên mới đọc mục đó + luật của công đoạn trước khi làm tiếp.
+  bảo chạy tiếp (agent không tự xoá được). Phiên mới đọc mục đó + luật của công đoạn trước khi làm tiếp; tra DECISIONS /
+  BUGS theo từ khoá, không đọc lại cả file nhật ký.
 - Giữ gọn phần nạp đầu phiên: hook có trần ký tự, quy trình dài quá thì **các bước cuối bị cắt**, agent không thấy. Quy trình
   bắt buộc của công đoạn dài → `QA.md` giữ luật an toàn toàn văn + 1 câu luật mỗi bước, toàn văn sang file riêng (vd
   `qa/QUY-TRINH-<công đoạn>.md`), bước đầu công đoạn bắt đọc toàn văn trước mọi việc thuộc công đoạn; giữ nguyên số bước.
