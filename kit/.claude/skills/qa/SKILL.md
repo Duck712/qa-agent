@@ -92,6 +92,9 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 11. **Người dùng đổi một luật → sửa ở mọi chỗ còn nói luật cũ**: tìm trong `QA.md`, file quy trình của công đoạn,
    `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật <ngày>: …」, ghi DECISIONS,
    báo người dùng đã sửa ở đâu. Luật cũ còn sót trong bài học vẫn được đọc mỗi phiên → agent làm theo luật sai.
+   Luật đổi lần thứ 2 trở đi → **không chồng thêm câu「Cập nhật」**: viết lại thành **một câu hiện hành** (cuối câu ghi
+   số DECISIONS các lần đổi), bỏ câu cũ; lịch sử chỉ ở DECISIONS (`status` nhắc khi một bước / bài có ≥ 2 câu「Cập nhật」).
+   Một luật chỉ viết đầy đủ ở **một** nơi, nơi khác chỉ trỏ (vd `→ QUY-TRINH bước 9`) — chép hai nơi thì lần đổi sau sót một nơi.
 12. **Nhiều phiên cùng chạy trên một dự án** (chỉ áp khi có): số DECISIONS / BUGS = số lớn nhất + 1, **đọc ngay lúc ghi**;
    file chung chỉ thêm / thay đúng đoạn của mình, giữ kiểu xuống dòng, không ghi đè cả file. Đăng ký vào bảng 「Phiên đang
    chạy」 của `qa/TRANG-THAI.md` (phiên · việc · đối tượng · file đang sửa · giờ), xong thì xoá dòng; không nhận đối tượng /

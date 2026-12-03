@@ -1033,6 +1033,11 @@ def main() -> int:
     check("chưa mở đầu bằng **tiêu đề**" in r.stdout and "`Việc tiếp theo` dài" in r.stdout,
           "lessons: nhắc bài dài thiếu tiêu đề + dòng QA.md thành nhật ký", r.stdout)
     check("`Việc tiếp theo` dài" in q("status").stdout, "status: cùng nhắc dòng QA.md quá dài", "")
+    qa_md.write_text(qa0.replace("\n## Nguồn tài liệu", "\n3. Mỗi màn: chụp ca normal. Cập nhật 2026-09-01: thêm ca trống.\n"
+                                 "   Cập nhật 2026-09-02: bỏ ca trống.\n4. Xong: báo. Cập nhật 2026-09-03: báo kèm ảnh.\n\n## Nguồn tài liệu", 1))
+    r = q("status")
+    check("bước 3 có ≥ 2 câu「Cập nhật」" in r.stdout and "bước 4" not in r.stdout,
+          "status: bước quy trình có ≥ 2 câu「Cập nhật」(kể cả dòng nối) → nhắc viết lại 1 câu; 1 câu → im", r.stdout)
     qa_md.write_text(qa0)
     les.write_text(les0)
     stx = json.loads((vp / ".claude/settings.json").read_text())

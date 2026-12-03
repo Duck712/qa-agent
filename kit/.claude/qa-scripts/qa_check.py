@@ -1767,6 +1767,8 @@ HOOK_BUDGET = 9600         # ký tự — trần đầu ra hook_session: Claude 
                             # vào phiên (phần sau nằm trong file, agent không tự đọc) → hook tự xếp cho vừa
 LESSON_TITLE_MAX = 160      # tiêu đề bài học hook hiện khi dự án đã có quy trình bắt buộc
 LESSON_LONG = 600           # bài dài hơn mà không mở đầu bằng **tiêu đề** → nhắc thêm tiêu đề
+LAYER_MAX = 1               # một bước quy trình / bài học có nhiều hơn số câu 「Cập nhật <ngày>」 này → nhắc viết lại 1 câu hiện hành
+LAYER_RE = re.compile(r"Cập nhật \d{4}-\d{2}-\d{2}")
 FIELD_LONG = 1500           # dòng `- Khoá: …` của QA.md dài hơn → nhắc chuyển lịch sử sang RUNLOG / DECISIONS
 
 
@@ -1866,6 +1868,18 @@ def size_warnings() -> list[str]:
     if longs:
         out.append(f"{len(longs)} bài học dài > {LESSON_LONG} ký tự chưa mở đầu bằng **tiêu đề** ({', '.join(r['day'] for r in longs[:6])}"
                    f"{'…' if len(longs) > 6 else ''}) — thêm tiêu đề in đậm ngắn để đầu phiên hiện đúng ý")
+    steps: dict[str, str] = {}
+    step = None
+    for line in proc.splitlines():                     # dòng bắt đầu `<số>.` mở bước mới; dòng sau gộp vào bước đang mở
+        m = re.match(r"\s*(\d+[a-z]?)\.\s", line)
+        step = m.group(1) if m else step
+        if step:
+            steps[step] = steps.get(step, "") + "\n" + line
+    layered = [f"bước {k}" for k, v in steps.items() if len(LAYER_RE.findall(v)) > LAYER_MAX]
+    layered += [f"bài học {r['day']}" for r in active if len(LAYER_RE.findall(r["text"])) > LAYER_MAX]
+    if layered:
+        out.append(f"{', '.join(layered[:8])}{'…' if len(layered) > 8 else ''} có ≥ {LAYER_MAX + 1} câu「Cập nhật」 — viết lại "
+                   "thành 1 câu hiện hành (skill qa §1 luật 11), lịch sử để DECISIONS")
     total = sum(len(r["text"]) for r in active)
     if not proc and total > 20000:
         out.append(f"bài học đang hiệu lực nạp toàn văn ~{total // 1000}KB mỗi phiên — gom các bước bắt buộc của công đoạn "
