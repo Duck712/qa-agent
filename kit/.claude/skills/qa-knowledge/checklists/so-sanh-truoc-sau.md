@@ -1,7 +1,7 @@
 # Kiểm thử so sánh trước / sau (bản cũ ↔ bản mới)
 
 > Dùng khi kỳ vọng là "bản mới hoạt động **giống** bản cũ" (nâng cấp hạ tầng / OS / DB / framework, chuyển hệ thống,
-> refactor). Bản cũ là oracle. Áp cho mọi loại target: web, API, batch, báo cáo, CLI. (bài học từ dự án)
+> refactor). Bản cũ là oracle. Áp cho mọi loại target, kể cả báo cáo / file xuất. (bài học từ dự án)
 
 ## 1. Chuẩn bị
 - Hai bản chạy **cùng điều kiện**: cùng dữ liệu (kiểm hai môi trường đã đồng bộ dữ liệu trước khi so), cùng tài khoản /
