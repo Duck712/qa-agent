@@ -7,6 +7,7 @@
 - Quy trình: 
 - Mã ticket ngoài: <!-- vd Jira KAI-123, GitHub #45 — ghi vào trường Ticket: của TC/bug -->
 - Việc tiếp theo: 
+- Đơn vị việc & xong khi: <!-- vd "một màn: chạy đủ ca normal + abnormal, file kiểm sạch, review độc lập xong, đã bàn giao" — skill qa §1 luật 13 -->
 - Ngôn ngữ bàn giao: vi <!-- vi · en · ja — tiêu đề cột khi `qa_check.py export`; nội dung tài liệu bàn giao agent dịch khi được nhờ (skill qa §1.8). File trong qa/ luôn tiếng Việt -->
 - Người chạy TC thủ công: <!-- ai nhận TC `Thực hiện: người` (vai/nhóm), gửi bằng chứng qua đâu — skill qa §7 -->
 

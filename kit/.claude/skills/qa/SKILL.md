@@ -103,6 +103,10 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    chạy」 của `qa/TRANG-THAI.md` (phiên · việc · đối tượng · file đang sửa · giờ), xong thì xoá dòng; không nhận đối tượng /
    file phiên khác đang giữ. Việc **ghi dữ liệu** trên môi trường dùng chung chạy một mình trên môi trường đó, phiên khác chờ —
    dữ liệu đang đổi làm kết quả so sánh của phiên khác sai. Mỗi phiên chỉ xoá file tạm của mình; file tổng hợp một phiên một lúc.
+13. **Xong là dừng.** Mỗi đơn vị việc (một màn, một nhóm TC, một file, một bug) có **điều kiện xong** ghi ở `QA.md`
+   dòng `Đơn vị việc & xong khi:` (chưa có → đề xuất theo việc đang làm, hỏi người dùng **một lần**). Đạt → báo theo
+   luật 14 rồi dừng hoặc sang đơn vị tiếp đã được giao. Không tự lan sang việc chưa được nhờ (cập nhật file tổng hợp /
+   kế hoạch / bàn giao, dọn dữ liệu, sửa công cụ ngoài phạm vi) — thấy cần thì đề xuất trong báo cáo. (bài học từ dự án)
 
 ## 2. Danh mục việc QA
 
