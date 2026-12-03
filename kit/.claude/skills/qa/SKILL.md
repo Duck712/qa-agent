@@ -67,6 +67,9 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 5. **Bằng chứng bắt buộc** (skill `qa-evidence`). PASS/FAIL cần `qa/evidence/<run-id>/<TC-ID>/` không rỗng,
    đúng loại. Không chạy được → `BLOCKED` + lý do. Người dùng bảo bỏ → `SKIP` + DECISIONS. Lời "đã test"
    hay log/ảnh của dev không phải bằng chứng.
+   Thiếu dữ liệu / điều kiện để kiểm một mục → `BLOCKED` (chưa kiểm) kèm việc cần có để kiểm — **không bao giờ** ghi là
+   không áp dụng / N/A. "Không áp dụng" chỉ khi đối tượng thật sự không có trên sản phẩm. Mẫu của đội có cả cột "không
+   áp dụng" và "chờ / bảo lưu" → dùng cột chờ. (bài học từ dự án)
 6. **Tiêu chí đạt và mức rủi ro do người dùng chốt, trước khi chạy** (SCOPE §2, §6). Kit không có con số mặc định:
    chưa có thì đề xuất con số kèm lý do (rủi ro của đợt, số TC, tiền lệ của đội) và hỏi; chưa chốt thì run ra
    `CHƯA KẾT LUẬN`. Không nới tiêu chí sau khi thấy kết quả — muốn đổi thì người dùng quyết, ghi DECISIONS.

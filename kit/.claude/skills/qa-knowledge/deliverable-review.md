@@ -16,6 +16,8 @@
       Kể cả khi đội không viết TC mà chạy theo checklist có sẵn. Ca nào ngoài đặc tả → vẫn theo skill `qa` §1 luật 2.
 - [ ] Kết quả ghi trong file nói được cả hai phía: normal ra sao, abnormal ra sao (thông báo lỗi, chặn nhập, cắt
       chữ…) — không chỉ "OK".
+- [ ] Mục ghi "không áp dụng" — đối tượng thật sự không có? Có đối tượng mà thiếu dữ liệu → đổi thành BLOCKED / chờ,
+      nêu việc cần để kiểm (skill `qa` §1 luật 5).
 
 ## 2. Tiêu chí review file
 1. **Máy soát trước.** Dự án có script kiểm file (vd lệnh `check`) → chạy, phải sạch. Chưa có mà file giao lặp lại
