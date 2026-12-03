@@ -117,7 +117,7 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    - Script dùng lại → lưu thành file có tham số, ghi vào tờ tra lệnh; sửa file bằng Edit từng đoạn, không ghi lại cả file,
      không dán nội dung file vào lệnh.
    - File nhật ký lớn (DECISIONS, BUGS, RUNLOG, log): tra theo từ khoá (`qa_check.py decisions` / `bugs --for`, `grep`);
-     file đã đọc trong phiên không đọc lại trừ khi đã đổi.
+     file đã đọc trong phiên không đọc lại trừ khi đã đổi hoặc ngữ cảnh đã bị nén (nén làm mất nội dung đã đọc).
    - Ảnh / bằng chứng: mỗi người xem mở mỗi ảnh một lần, vòng sau chỉ mở ảnh mới / đã đổi (`qa-evidence` §6).
    - Đo trước / sau khi đổi cách làm: `qa_check.py tokens` (thước đo phụ; chất lượng là thước đo chính).
 

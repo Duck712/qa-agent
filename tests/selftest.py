@@ -984,6 +984,11 @@ def main() -> int:
     check("chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): 1" in r.stdout and "- ĐỔI `b.png`" in r.stdout and "- MỚI `c.png`" in r.stdout
           and "`a.png`" not in r.stdout, "xem: ảnh chưa đổi khỏi mở lại; ảnh đổi hash / ảnh mới được liệt kê", r.stdout)
     shutil.rmtree(ev)
+    r = run([sys.executable, "-c", "import sys; sys.path.insert(0, '.claude/qa-scripts'); import qa_check as q; "
+             "own = q.QA / 'evidence' / 'r-xem' / 'TC-X'; own.mkdir(parents=True); (own / '_xem.md').write_text('x'); "
+             "print(q.evidence_ok('qa/evidence/r-xem/TC-X/', 'r-xem', 'TC-X', q.QA / 'runs' / 'r-xem'))"], vp, {"CLAUDE_PROJECT_DIR": str(vp)})
+    check("rỗng" in r.stdout, "thư mục TC chỉ có sổ xem ảnh vẫn tính là rỗng (sổ không phải bằng chứng)", r.stdout + r.stderr)
+    shutil.rmtree(vp / "qa/evidence/r-xem", ignore_errors=True)
     # tokens: đo log phiên
     lg = vp / "log-phien"
     (lg / "s1" / "subagents").mkdir(parents=True)

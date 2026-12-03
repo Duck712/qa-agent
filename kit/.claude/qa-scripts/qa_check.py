@@ -942,7 +942,7 @@ def evidence_ok(cell: str, run_id: str, tid: str, log_dir: Path) -> tuple[bool, 
             return False, f"`{raw}` không nằm trong qa/evidence/{run_id}/{tid}/ của chính TC này"
         if not any(c.exists() for c in found):
             return False, f"`{raw}` không tồn tại"
-    files = [f for f in own.rglob("*") if f.is_file()] if own.is_dir() else []
+    files = [f for f in own.rglob("*") if f.is_file() and not f.name.startswith(XEM_PREFIX)] if own.is_dir() else []   # sổ xem ảnh không phải bằng chứng
     if not files:
         return False, f"qa/evidence/{run_id}/{tid}/ rỗng"
     if all(f.stat().st_size == 0 for f in files):
@@ -1888,7 +1888,7 @@ def size_warnings() -> list[str]:
     steps: dict[str, str] = {}
     step = None
     for line in proc.splitlines():                     # dòng bắt đầu `<số>.` mở bước mới; dòng sau gộp vào bước đang mở
-        m = re.match(r"\s*(\d+[a-z]?)\.\s", line)
+        m = re.match(r"(\d+[a-z]?)\.\s", line)            # chỉ dòng không thụt lề — danh sách con trong bước không mở bước mới
         step = m.group(1) if m else step
         if step:
             steps[step] = steps.get(step, "") + "\n" + line
@@ -2073,6 +2073,7 @@ def cmd_bugs(args: list[str]) -> int:
     return 0
 
 
+XEM_PREFIX = "_xem"          # sổ xem ảnh (`xem`) — không tính là bằng chứng khi soát thư mục TC
 IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
 
 
