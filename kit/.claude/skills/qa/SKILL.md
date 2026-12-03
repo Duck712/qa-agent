@@ -110,6 +110,16 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 14. **Báo theo khuôn.** (1) Câu đầu là kết luận (xong / đạt / có lỗi / bị chặn) + căn cứ ngắn; (2) số liệu (bảng ngắn);
    (3) đã review gì, sửa gì; (4) việc cần người dùng quyết, đánh số; (5) file đã đổi. Không kể lại từng thao tác —
    chi tiết nằm trong file kết quả.
+15. **Không lãng phí ngữ cảnh.** Mọi thứ đưa vào phiên nằm lại và bị đọc lại ở mọi lượt sau; phiên quá dài thì bị nén, mất
+   chi tiết. Lãng phí = token không làm tăng chất lượng — tốn thêm để kiểm kỹ hơn thì không phải lãng phí.
+   - Lệnh có thể in dài (log, JSON, dump, test runner): lọc trước khi in — `grep` dòng lỗi / NG + `tail`; không chỉ `head`
+     (lỗi hay nằm ở cuối). Công cụ tự viết in tóm tắt (§7).
+   - Script dùng lại → lưu thành file có tham số, ghi vào tờ tra lệnh; sửa file bằng Edit từng đoạn, không ghi lại cả file,
+     không dán nội dung file vào lệnh.
+   - File nhật ký lớn (DECISIONS, BUGS, RUNLOG, log): tra theo từ khoá (`qa_check.py decisions` / `bugs --for`, `grep`);
+     file đã đọc trong phiên không đọc lại trừ khi đã đổi.
+   - Ảnh / bằng chứng: mỗi người xem mở mỗi ảnh một lần, vòng sau chỉ mở ảnh mới / đã đổi (`qa-evidence` §6).
+   - Đo trước / sau khi đổi cách làm: `qa_check.py tokens` (thước đo phụ; chất lượng là thước đo chính).
 
 ## 2. Danh mục việc QA
 
@@ -202,6 +212,9 @@ Không đọc cả `qa/` một lượt — chỉ phần liên quan việc đang 
   nghĩ ra". Chạy sau khi viết/nhập bộ quan điểm hoặc TC, và khi `qa_check.py src` báo nguồn máy không mở được.
 
 Mọi prompt giao subagent kèm **bài học liên quan**: `python3 .claude/qa-scripts/qa_check.py lessons --for <target> <tính năng> <góc nhìn>`.
+Prompt giao việc gọn: đơn vị việc + đường dẫn + phần cần soát + luật / bài học đúng phạm vi; không dán nội dung file
+(subagent tự mở), không kèm nhận định của người làm. Đòi trả về theo khuôn của agent (danh sách lệch kèm căn cứ), không kể
+lại thao tác; subagent tra file lớn bằng lọc / từ khoá thay vì đọc cả file.
 
 Việc nhỏ (vài TC, một target) thì tự làm, không cần subagent.
 
@@ -244,5 +257,6 @@ tự động (việc 12), giao hoặc nhận kết quả TC `Thực hiện: ngư
 - TC `Thực hiện: người`: người dùng quyết; agent không tự chấm thay — ghi đúng kết quả người làm báo, thiếu bằng chứng
   thì hỏi lại hoặc `BLOCKED`.
 - Công cụ tự viết cho dự án: dài (vài trăm dòng trở lên) → có tờ tra lệnh ngắn (lệnh, khuôn file đầu vào) để đọc thay mã
-  nguồn; sửa công cụ thì sửa tờ cùng lúc. Sửa công cụ đang dùng hằng ngày → chạy kiểm hồi quy đủ các loại bước trên
+  nguồn; sửa công cụ thì sửa tờ cùng lúc. Đầu ra mặc định là **tóm tắt**: đếm OK / NG, liệt kê **đủ mọi**
+  dòng NG / lỗi / lệch (chỉ gộp dòng OK), chi tiết ghi ra file để tra (§1 luật 15). Sửa công cụ đang dùng hằng ngày → chạy kiểm hồi quy đủ các loại bước trên
   đối tượng chỉ xem trước khi dùng lại.

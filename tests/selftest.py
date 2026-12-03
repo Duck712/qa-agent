@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -947,6 +948,58 @@ def main() -> int:
     r = q("lessons", "--like", "Staging hết phiên sau 30 phút, đăng nhập lại trước mỗi nhóm")
     check("Staging hết phiên" in r.stdout and "chưa có máy chặn" in r.stdout,
           "lessons --like: bài giống chưa có máy chặn → gợi ý đề xuất phép kiểm", r.stdout)
+    # bài đã có máy chặn: không nạp đầu phiên, vẫn có trong lessons --for; bài quá dài → nhắc
+    les_keep = les.read_text()
+    les.write_text(les_keep.rstrip("\n") + "\n| 2026-09-07 | cách làm | **Ngày theo kế hoạch** — đã có lệnh check chặn | x | "
+                   "đã áp (máy chặn: check) | web |\n| 2026-09-08 | cách làm | **Bài gộp** " + "luật chồng luật " * 120 + "| x | mới | |\n")
+    hs = run([sys.executable, str(vp / ".claude/qa-scripts/hook_session.py")], vp, {"CLAUDE_PROJECT_DIR": str(vp)}, "{}")
+    check("Ngày theo kế hoạch" not in hs.stdout and "Ngày theo kế hoạch" in q("lessons", "--for", "web").stdout,
+          "bài `đã áp (máy chặn: …)` không nạp đầu phiên, vẫn có trong lessons --for", hs.stdout)
+    r = q("lessons", "--like", "Ngày theo kế hoạch đã có lệnh check chặn")
+    check("Ngày theo kế hoạch" in r.stdout and "chưa có máy chặn" not in r.stdout,
+          "lessons --like: bài đã có máy chặn → không gợi ý đề xuất phép kiểm nữa", r.stdout)
+    check("bài học dài > 1500 ký tự (2026-09-08)" in q("status").stdout, "status: bài học quá dài (gộp nhiều lần) → nhắc chuyển luật vào quy trình", "")
+    les.write_text(les_keep)
+    # bugs --for: tra BUGS.md thay cho đọc cả file
+    bugs_md = vp / "qa/BUGS.md"
+    bugs_keep = bugs_md.read_text()
+    bugs_md.write_text(bugs_keep.rstrip("\n") + "\n\n## BUG-007 — Lưu đơn hàng mất ghi chú khi sửa số lượng\n- Trạng thái: mở\n- Bước: …\n"
+                       "\n## BUG-008 — In hoá đơn trống khi không có dòng chi tiết\n- Trạng thái: đóng\n")
+    r = q("bugs", "--for", "ghi chú", "đơn hàng")
+    check("BUG-007" in r.stdout and "· mở" in r.stdout and "BUG-008" not in r.stdout and "BUG-001" not in r.stdout,
+          "bugs --for: khớp mọi từ khoá, in tiêu đề + trạng thái, bỏ khối khuôn mẫu", r.stdout)
+    r = q("bugs", "8", "--full")
+    check("BUG-008" in r.stdout and "Trạng thái: đóng" in r.stdout and "BUG-007" not in r.stdout, "bugs <mã> --full: in cả khối", r.stdout)
+    bugs_md.write_text(bugs_keep)
+    # xem: chỉ liệt kê ảnh mới / đã đổi so với sổ xem ảnh
+    ev = vp / "ev-xem"
+    ev.mkdir()
+    (ev / "a.png").write_bytes(b"anh-a")
+    (ev / "b.png").write_bytes(b"anh-b")
+    ha = hashlib.sha1(b"anh-a").hexdigest()[:10]
+    hb_old = hashlib.sha1(b"anh-b-cu").hexdigest()[:10]
+    (ev / "_xem.md").write_text(f"- `a.png` · {ha} · đúng · ok\n- `b.png` · {hb_old} · sai · lệch\n")
+    (ev / "c.png").write_bytes(b"anh-c")
+    r = q("xem", str(ev))
+    check("chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): 1" in r.stdout and "- ĐỔI `b.png`" in r.stdout and "- MỚI `c.png`" in r.stdout
+          and "`a.png`" not in r.stdout, "xem: ảnh chưa đổi khỏi mở lại; ảnh đổi hash / ảnh mới được liệt kê", r.stdout)
+    shutil.rmtree(ev)
+    # tokens: đo log phiên
+    lg = vp / "log-phien"
+    (lg / "s1" / "subagents").mkdir(parents=True)
+    rows = [{"type": "assistant", "message": {"usage": {"input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 5},
+             "content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "x.png"}}]}},
+            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": [{"type": "image"}]}]}},
+            {"type": "assistant", "message": {"usage": {"input_tokens": 10, "cache_read_input_tokens": 1990, "output_tokens": 5},
+             "content": [{"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": "x.png"}}]}},
+            {"type": "system", "subtype": "compact_boundary"}]
+    (lg / "s1.jsonl").write_text("\n".join(json.dumps(x) for x in rows) + "\n")
+    (lg / "s1" / "subagents" / "a.jsonl").write_text(json.dumps(rows[0]) + "\n")
+    r = q("tokens", str(lg))
+    check(r.returncode == 0 and "lượt trả lời phiên chính: 2" in r.stdout and "lần nén: 1" in r.stdout and "mở lại cùng ảnh trong cùng phiên: 1" in r.stdout
+          and "[subagent]" in r.stdout and "Ảnh" in r.stdout, "tokens: đếm lượt, lần nén, mở lại ảnh, tách phiên chính / subagent", r.stdout + r.stderr)
+    check(q("tokens", str(vp / "khong-co")).returncode == 1, "tokens: không có log → báo, exit 1", "")
+    shutil.rmtree(lg)
     r = q("lessons", "--archive")
     check("Đã cất 1" in r.stdout and "kho chung" not in les.read_text() and "kho chung" in (vp / "qa/LESSONS-archive.md").read_text(),
           "lessons --archive: cất dòng đã nâng sang LESSONS-archive.md", r.stdout)

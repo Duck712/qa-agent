@@ -23,6 +23,12 @@
                                                                   bài học: liệt kê · bản ngắn đầu phiên · lọc cho tester · cất dòng đã xong
     python3 .claude/qa-scripts/qa_check.py decisions [<số dòng> …] [--for <từ khoá…>]
                                                                   tra quyết định (kèm dòng sau trỏ về) — thay cho đọc cả DECISIONS.md
+    python3 .claude/qa-scripts/qa_check.py bugs [<mã> …] [--for <từ khoá…>] [--full]
+                                                                  tra bug (tiêu đề + trạng thái; --full cả khối) — thay cho đọc cả BUGS.md
+    python3 .claude/qa-scripts/qa_check.py xem <thư mục ảnh> [--so <sổ xem ảnh>]
+                                                                  ảnh nào cần mở ở vòng soát này (mới / đã đổi so với sổ) — ảnh chưa đổi khỏi mở lại
+    python3 .claude/qa-scripts/qa_check.py tokens [<thư mục log>] [--since YYYY-MM-DD]
+                                                                  đo ngữ cảnh / lãng phí token từ log phiên Claude Code (so trước / sau cải tiến)
 
 Không phải cổng chặn — chỉ báo. Không tự đặt con số nào: tiêu chí đạt, mức rủi ro, N lần chạy AI lấy từ SCOPE do
 người dùng chốt; thiếu hoặc không đọc được thì báo "chưa chốt", không dùng mặc định. Exit 0 sạch · 1 có lỗi · 2 sai cách gọi.
@@ -32,6 +38,9 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import glob
+import hashlib
+import json
 import io
 import os
 import re
@@ -1710,7 +1719,8 @@ def lesson_lines(text: str) -> list[tuple[int, dict]]:
             if plain(col(r, "bài học")):
                 out.append((n, {"day": plain(col(r, "ngày")), "kind": plain(col(r, "loại")).lower(), "text": col(r, "bài học"),
                                 "src": col(r, "nguồn"), "scope": col(r, "phạm vi"),
-                                "state": no_paren(plain(col(r, "trạng thái"))).lower()}))
+                                "state": no_paren(plain(col(r, "trạng thái"))).lower(),
+                                "state_full": plain(col(r, "trạng thái")).lower()}))
     return out
 
 
@@ -1769,6 +1779,8 @@ LESSON_TITLE_MAX = 160      # tiêu đề bài học hook hiện khi dự án đ
 LESSON_LONG = 600           # bài dài hơn mà không mở đầu bằng **tiêu đề** → nhắc thêm tiêu đề
 LAYER_MAX = 1               # một bước quy trình / bài học có nhiều hơn số câu 「Cập nhật <ngày>」 này → nhắc viết lại 1 câu hiện hành
 LAYER_RE = re.compile(r"Cập nhật \d{4}-\d{2}-\d{2}")
+LESSON_TOO_LONG = 1500      # bài dài hơn → thường đã gộp nhiều lần thành sổ luật: luật chuyển vào quy trình, bài giữ việc cần làm
+LESSON_MACHINE = "đã áp (máy chặn"   # bài đã có phép kiểm bằng máy giữ → không nạp đầu phiên nữa (vẫn có trong `lessons --for`)
 FIELD_LONG = 1500           # dòng `- Khoá: …` của QA.md dài hơn → nhắc chuyển lịch sử sang RUNLOG / DECISIONS
 
 
@@ -1811,7 +1823,7 @@ def lessons_brief(limit: int = LESSON_BRIEF_LIMIT, full: bool | None = None, bud
     gõ `--for` gì) + tiêu đề bài mới nhất tới khi hết chỗ; chỗ quá ít → chỉ một dòng đếm."""
     if full is None:
         full = not procedure_block()
-    rows = [r for r in lesson_rows() if not r["state"].startswith(LESSON_DONE)]
+    rows = [r for r in lesson_rows() if not r["state"].startswith(LESSON_DONE) and not r["state_full"].startswith(LESSON_MACHINE)]
     warn = orphan_warning()
     if not rows:
         return warn
@@ -1868,6 +1880,11 @@ def size_warnings() -> list[str]:
     if longs:
         out.append(f"{len(longs)} bài học dài > {LESSON_LONG} ký tự chưa mở đầu bằng **tiêu đề** ({', '.join(r['day'] for r in longs[:6])}"
                    f"{'…' if len(longs) > 6 else ''}) — thêm tiêu đề in đậm ngắn để đầu phiên hiện đúng ý")
+    huge = [r for r in active if len(plain(r["text"])) > LESSON_TOO_LONG]
+    if huge:
+        out.append(f"{len(huge)} bài học dài > {LESSON_TOO_LONG} ký tự ({', '.join(r['day'] for r in huge[:6])}{'…' if len(huge) > 6 else ''}) "
+                   "— bài gộp nhiều lần thành sổ luật: phần luật chuyển vào quy trình (một luật một nơi), bài chỉ giữ việc cần làm + "
+                   "cách xử; hoặc tách bài (người dùng duyệt)")
     steps: dict[str, str] = {}
     step = None
     for line in proc.splitlines():                     # dòng bắt đầu `<số>.` mở bước mới; dòng sau gộp vào bước đang mở
@@ -1940,7 +1957,7 @@ def cmd_lessons(args: list[str]) -> int:
         print(f"# {len(sim)} bài học có sẵn giống / gần giống — báo người dùng chọn: thêm mới · gộp vào bài nào · "
               "chỉ là vi phạm bài cũ (không thêm)")
         for s, r in sim:
-            hint = "" if "máy chặn" in (r["state"] or "") else " · chưa có máy chặn — nếu là nhắc lại thì đề xuất phép kiểm"
+            hint = "" if "máy chặn" in (r.get("state_full") or "") else " · chưa có máy chặn — nếu là nhắc lại thì đề xuất phép kiểm"
             print(f"- [{s:.2f}] {r['day']} [{r['kind']}] ({r['state'] or '?'}{hint}) {r['text'][:220]}")
         return 0
     if "--archive" in args:
@@ -2023,6 +2040,161 @@ def cmd_decisions(args: list[str]) -> int:
           f"{len(show) - n_later}" + (f" + {n_later} dòng sau trỏ về (có thể thay quyết định cũ — đọc cả hai)" if n_later else ""))
     for r in show:
         print(f"- #{num(r)}{' (trỏ về dòng trước)' if num(r) in later else ''} {body(r)}")
+    return 0
+
+
+def cmd_bugs(args: list[str]) -> int:
+    """Tra BUGS.md theo mã / từ khoá thay cho đọc cả file (file lớn dần theo dự án): mặc định in tiêu đề + trạng thái,
+    `--full` in cả khối. Nhiều từ khoá → bug phải khớp **mọi** từ khoá."""
+    path = QA / "BUGS.md"
+    if not path.is_file():
+        print("chưa có qa/BUGS.md", file=sys.stderr)
+        return 1
+    bugs = [b for b in re.split(r"(?m)^(?=##\s+BUG-\d+)", read(path))
+            if re.match(r"##\s+BUG-\d+", b) and "<" not in b.splitlines()[0].split("—", 1)[-1][:3]]
+    num = lambda b: int(re.match(r"##\s+BUG-(\d+)", b).group(1))
+
+    def head(b: str) -> str:
+        st = re.search(r"(?im)^[ \t]*-[ \t]*\**(?:Trạng thái|Status)\**[ \t]*:[ \t]*(.+)$", b)
+        return b.splitlines()[0].lstrip("#").strip() + (f" · {plain(st.group(1))[:40]}" if st else "")
+
+    cut = args.index("--for") if "--for" in args else len(args)
+    ids = {int(re.sub(r"\D", "", a)) for a in args[:cut] if re.fullmatch(r"(?i)(?:BUG-)?\d+", a)}
+    keys = [fold_key(k) for k in args[cut + 1:] if not k.startswith("--")]
+    if not ids and not keys:
+        print(f"Bug: {len(bugs)} — tra: `bugs --for <từ khoá…>` · `bugs 12 15` · thêm `--full` để in cả khối")
+        for b in bugs[-10:]:
+            print(f"  - {head(b)[:160]}")
+        return 0
+    hit = [b for b in bugs if num(b) in ids or (keys and all(k in fold_key(b) for k in keys))]
+    print(f"# bug khớp: {len(hit)}")
+    for b in hit:
+        print(b.rstrip() if "--full" in args else f"- {head(b)}")
+    return 0
+
+
+IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
+
+
+def cmd_xem(args: list[str]) -> int:
+    """Ảnh nào cần mở ở vòng soát này: so hash ảnh trong <thư mục> với sổ xem ảnh, chỉ liệt kê ảnh MỚI / ĐÃ ĐỔI.
+    Hash chỉ để biết "ảnh chưa đổi từ lần xem trước" — KHÔNG dùng để kết luận đạt / lỗi (skill qa-evidence §6)."""
+    if not args or args[0].startswith("--"):
+        print("cách gọi: xem <thư mục ảnh> [--so <sổ xem ảnh>]", file=sys.stderr)
+        return 2
+    root = Path(args[0])
+    if not root.is_dir():
+        print(f"không có thư mục {root}", file=sys.stderr)
+        return 1
+    so = Path(args[args.index("--so") + 1]) if "--so" in args and args.index("--so") + 1 < len(args) else root / "_xem.md"
+    known = {m.group(1): m.group(2) for line in read(so).splitlines()
+             for m in [re.search(r"`([^`]+)`\s*·\s*([0-9a-f]{10})\b", line)] if m}
+    new, changed, same = [], [], 0
+    imgs = sorted(x for x in root.rglob("*") if x.suffix.lower() in IMG_EXT)
+    for x in imgs:
+        rel, h = x.relative_to(root).as_posix(), hashlib.sha1(x.read_bytes()).hexdigest()[:10]
+        if rel not in known:
+            new.append((rel, h))
+        elif known[rel] != h:
+            changed.append((rel, h))
+        else:
+            same += 1
+    print(f"# {len(imgs)} ảnh · chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): {same} · mới: {len(new)} · đã đổi: {len(changed)} — sổ: {so}")
+    for tag, lst in (("MỚI", new), ("ĐỔI", changed)):
+        for rel, h in lst:
+            print(f"- {tag} `{rel}` · {h}")
+    if new or changed:
+        print("Mở đúng các ảnh trên; xem xong ghi / sửa 1 dòng mỗi ảnh vào sổ: - `<ảnh>` · <hash> · đúng|sai · <lý do ngắn>")
+    return 0
+
+
+def cmd_tokens(args: list[str]) -> int:
+    """Đo ngữ cảnh từ log phiên Claude Code (.jsonl): ngữ cảnh mỗi lượt, số lần nén, phần ngữ cảnh do từng loại nội dung
+    chiếm (ước tính: ảnh ~1.600 token, chữ ~2,5 ký tự / token), số lần mở lại cùng một ảnh. Dùng so trước / sau cải tiến —
+    thước đo phụ: lãng phí; thước đo chính vẫn là chất lượng (lỗi lọt, lệch review, số lần người dùng phải nhắc)."""
+    since = args[args.index("--since") + 1] if "--since" in args and args.index("--since") + 1 < len(args) else ""
+    pos = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--since")]
+    base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(ROOT))
+    root = Path(pos[0]) if pos else base
+    files = glob.glob(str(root / "**" / "*.jsonl"), recursive=True)
+    if not files:
+        print(f"không thấy log phiên (.jsonl) ở {root} — truyền thư mục log: tokens <thư mục>", file=sys.stderr)
+        return 1
+
+    def kind(name: str, inp: dict) -> str:
+        if name == "Read":
+            ext = Path(str(inp.get("file_path", ""))).suffix.lower()
+            return "Đọc file " + (ext or "khác")
+        return {"Bash": "Kết quả lệnh shell", "PowerShell": "Kết quả lệnh shell", "Agent": "Kết quả subagent"}.get(
+            name, "MCP " + name.split("__")[1] if name.startswith("mcp__") else name)
+
+    tot = {"chính": [0, 0, 0], "subagent": [0, 0, 0]}          # ngữ cảnh · viết ra · mở lại cùng ảnh
+    part = {"chính": {}, "subagent": {}}
+    turns, comp = [], 0
+    for f in files:
+        k = "subagent" if "subagents" in Path(f).parts else "chính"
+        cur, pend, seen = {}, {}, {}
+        try:
+            fh = open(f, encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                try:
+                    o = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(o, dict) or (since and str(o.get("timestamp", ""))[:10] < since):
+                    continue
+                if o.get("type") == "system" and o.get("subtype") == "compact_boundary":
+                    cur.clear()
+                    comp += 1
+                m = o.get("message")
+                if not isinstance(m, dict):
+                    continue
+                u = m.get("usage")
+                if o.get("type") == "assistant" and isinstance(u, dict):
+                    c = sum(int(u.get(x) or 0) for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+                    tot[k][0] += c
+                    tot[k][1] += int(u.get("output_tokens") or 0)
+                    if k == "chính" and c:
+                        turns.append(c)
+                    for n, v in cur.items():
+                        part[k][n] = part[k].get(n, 0) + v
+                body = m.get("content")
+                if not isinstance(body, list):
+                    continue
+                for b in body:
+                    if not isinstance(b, dict):
+                        continue
+                    if b.get("type") == "tool_use":
+                        inp = b.get("input") if isinstance(b.get("input"), dict) else {}
+                        pend[b.get("id")] = kind(str(b.get("name", "")), inp)
+                        n = "Lệnh / nội dung agent viết vào tool"
+                        cur[n] = cur.get(n, 0) + len(json.dumps(inp, ensure_ascii=False)) / 2.5
+                        fp = str(inp.get("file_path", "")) if b.get("name") == "Read" else ""
+                        if fp.lower().endswith(IMG_EXT):
+                            seen[fp] = seen.get(fp, 0) + 1
+                            tot[k][2] += seen[fp] > 1
+                    elif b.get("type") == "tool_result":
+                        n, cc, t = pend.get(b.get("tool_use_id"), "?"), b.get("content"), 0.0
+                        for x in (cc if isinstance(cc, list) else [{"type": "text", "text": cc if isinstance(cc, str) else ""}]):
+                            if isinstance(x, dict) and x.get("type") == "image":
+                                t, n = t + 1600, "Ảnh"
+                            elif isinstance(x, dict):
+                                t += len(str(x.get("text", ""))) / 2.5
+                        cur[n] = cur.get(n, 0) + t
+    turns.sort()
+    print(f"Log: {len(files)} file ở {root}{' · từ ' + since if since else ''} · lượt trả lời phiên chính: {len(turns)} · lần nén: {comp}")
+    if turns:
+        print(f"Ngữ cảnh mỗi lượt (phiên chính): trung bình {sum(turns) // len(turns):,} · trung vị {turns[len(turns) // 2]:,}"
+              f" · 10% cao nhất ≥ {turns[int(len(turns) * .9)]:,} token")
+    for k, (ctx, out, again) in tot.items():
+        if not ctx:
+            continue
+        print(f"[{k}] ngữ cảnh đã xử lý {ctx / 1e6:,.0f} triệu token · viết ra {out / 1e6:,.1f} triệu · mở lại cùng ảnh trong cùng phiên: {again:,}")
+        for n, v in sorted(part[k].items(), key=lambda x: -x[1])[:6]:
+            print(f"    {n:40s} {100 * v / ctx:5.1f}%")
     return 0
 
 # ---------------------------------------------------------------- lệnh: status
@@ -2115,6 +2287,12 @@ def main(argv: list[str]) -> int:
         return cmd_lessons(args)
     if cmd == "decisions":
         return cmd_decisions(args)
+    if cmd == "bugs":
+        return cmd_bugs(args)
+    if cmd == "xem":
+        return cmd_xem(args)
+    if cmd == "tokens":
+        return cmd_tokens(args)
     print(f"lệnh lạ `{cmd}`\n{__doc__}", file=sys.stderr)
     return 2
 

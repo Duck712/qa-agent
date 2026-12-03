@@ -42,11 +42,16 @@ Hai tầng, để kinh nghiệm không mất khi hết phiên:
   điểm mới cho tính năng đó (người dùng duyệt).
 - **Giữ gọn**: dòng `đã nâng`/`bỏ` → `qa_check.py lessons --archive` cất sang `LESSONS-archive.md`; bài na ná → gộp;
   `qa_check.py lessons` báo trùng và báo khi đang hiệu lực quá nhiều (đầu phiên nạp tối đa 80 bài mới nhất).
+  Bài `đã áp (máy chặn: …)` không nạp đầu phiên nữa (vẫn có trong `lessons --for`); bài quá dài vì gộp nhiều lần → `status`
+  nhắc chuyển phần luật vào quy trình (một luật một nơi).
 - **Một nơi ghi**: bài học nghề QA của dự án ghi ở `qa/LESSONS.md` — không ghi vào bộ nhớ riêng của Claude (auto-memory),
   để mọi người/phiên/tester cùng thấy và không có hai bản lệch nhau.
-- **Cải tiến agent / quy trình**: mục tiêu là chất lượng kiểm thử (không bỏ sót lỗi, không test ẩu), không phải tiết kiệm.
-  Mỗi đề xuất nêu ảnh hưởng tới chất lượng (tốt hơn / như cũ / rủi ro + cách chặn); có thể làm giảm chất lượng thì không làm;
-  người dùng duyệt nội dung cụ thể trước khi ghi. (bài học từ dự án)
+- **Cải tiến agent / quy trình**: mục tiêu là chất lượng kiểm thử (không bỏ sót lỗi, không test ẩu). Tốn thêm token để nâng
+  chất lượng thì **được**; chỉ tránh **lãng phí** — token không làm tăng chất lượng (mở lại thứ không đổi, đầu ra thừa, viết lại
+  script, làm lại vì lỗi lặt vặt, phiên dài tới mức bị nén). Trước khi sửa, xét rủi ro: chất lượng giảm, làm hỏng dự án đang
+  dùng, công làm, lợi không thành; rủi ro lớn không chặn được → không làm; không bỏ điểm nâng chất lượng chỉ vì tốn token.
+  Mỗi đề xuất nêu ảnh hưởng tới chất lượng; người dùng duyệt nội dung cụ thể trước khi ghi. Đo trước / sau: chất lượng (lỗi
+  lọt, lệch review, số lần người dùng phải nhắc) là chính, `qa_check.py tokens` là phụ. (bài học từ dự án)
 - **Nâng lên kho chung**: bài học dùng được cho dự án khác → viết lại cho tổng quát, hỏi người dùng; đồng ý → sửa
   `kit/.claude/skills/qa-knowledge/…` trong repo qa-agent (ghi `(bài học từ dự án)`) và bản trong dự án, đánh dấu dòng
   LESSONS `đã nâng`. Các dự án khác nhận bài học khi chạy `python3 <repo qa-agent>/install.py <dự án> --update`.
