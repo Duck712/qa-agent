@@ -18,6 +18,8 @@
       chữ…) — không chỉ "OK".
 - [ ] Mục ghi "không áp dụng" — đối tượng thật sự không có? Có đối tượng mà thiếu dữ liệu → đổi thành BLOCKED / chờ,
       nêu việc cần để kiểm (skill `qa` §1 luật 5).
+- [ ] Hành động có nhiều kết quả (nhánh trong code, nhiều lệnh gọi máy chủ) → đã kiểm từng kết quả; chưa kiểm được
+      nhánh nào thì nêu trong file kết quả (`bug-patterns.md` mục 26). Đã thêm / sửa / xoá → đã kiểm ở nơi dùng dữ liệu (mục 27).
 
 ## 2. Tiêu chí review file
 1. **Máy soát trước.** Dự án có script kiểm file (vd lệnh `check`) → chạy, phải sạch. Chưa có mà file giao lặp lại
