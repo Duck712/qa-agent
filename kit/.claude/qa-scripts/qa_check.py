@@ -1747,7 +1747,7 @@ def lesson_rows(text: str | None = None) -> list[dict]:
 
 
 def fold_key(s: str) -> str:
-    return tone(re.sub(r"[\s_\-–—/]+", " ", unicodedata.normalize("NFKC", s or "").casefold()).strip())   # NFKC: F８ = F8
+    return tone(re.sub(r"[\s_\-–—/]+", " ", safe_clean(s).casefold()).strip())   # NFKC + bỏ ký tự vô hình: ＡＢ = AB
 
 
 def lessons_like(query: str, rows: list[dict] | None = None, top: int = 5) -> list[tuple[float, dict]]:
@@ -1783,19 +1783,30 @@ TC_PROFILES = ("theo-tc", "kiem-lai-bug", "kham-pha")   # hồ sơ dùng quan đ
 SAFE_EXIT = {"được": 0, "hỏi": 10, "cấm": 11}
 
 
+def safe_clean(s: str) -> str:
+    """NFKC + bỏ ký tự vô hình (loại Cf: ZWSP, soft hyphen… hay dính khi chép từ web / Excel)."""
+    return "".join(c for c in unicodedata.normalize("NFKC", s or "") if unicodedata.category(c) != "Cf")
+
+
+def safe_key(name: str) -> str:
+    """Khoá so tên đối tượng: bỏ dấu câu, khoảng trắng, dấu thanh (đ → d), không phân biệt hoa thường —
+    `SCR-001` = `SCR001` = `scr 001`; `Màn lương` = `MànLương` = `Man luong`; `ＡＰＩ-01` = `API01.` = `` `API-01` ``."""
+    t = unicodedata.normalize("NFD", safe_clean(name).casefold().replace("đ", "d"))
+    return "".join(re.findall(r"[^\W_]+", "".join(c for c in t if unicodedata.category(c) != "Mn")))
+
+
 def safe_words(s: str) -> tuple[str, ...]:
-    """Tên / cụm thao tác → dãy từ đã gập (NFKC, hoa thường, kiểu dấu; bỏ dấu câu): `F8.` = `` `F8` `` = `F８` = `f8`."""
-    return tuple(re.findall(r"\w+", fold_key(s)))
+    """Cụm thao tác → dãy từ đã gập; dùng chung cho quy tắc và câu hỏi (tách từ trước, gập từng từ — hai bên luôn khớp)."""
+    return tuple(fold_key(t) for t in re.findall(r"[^\W_]+", safe_clean(s)))
 
 
-SAFE_JOIN_WORDS = {"hoặc", "hay", "và", "or", "and"}   # cụm thao tác có từ nối = nhiều thao tác → phải tách quy tắc
+SAFE_JOIN_WORDS = ("hoặc", "hay", "và", "or", "and")   # cụm thao tác có từ nối = nhiều thao tác → phải tách quy tắc
 
 
 def load_safe_rules() -> tuple[list[dict], str]:
     """Đọc `qa/an-toan.json` → (quy tắc đã chuẩn, lỗi). Lỗi khác rỗng → `an-toan` trả `hỏi` cho MỌI thao tác (quy tắc cấm
-    ghi sai dạng mà bị bỏ qua thì quy tắc `*` được sẽ lọt), `status` báo. `doi_tuong`: một tên (chuỗi) hoặc danh sách tên, `*`
-    = mọi đối tượng — tên so theo dãy từ, tên hỏi gần giống tên có quy tắc riêng thì `an-toan` trả `hỏi` (không cần đoán dấu
-    ngăn). `thao_tac`: một cụm từ chỉ gồm chữ / số / khoảng trắng, không có từ nối (hoặc / và …), hoặc `*` = mọi thao tác."""
+    ghi sai dạng mà bị bỏ qua thì quy tắc `*` được sẽ lọt), `status` báo. `doi_tuong`: một tên (chuỗi) hoặc danh sách tên,
+    `*` = mọi đối tượng. `thao_tac`: một cụm từ chỉ gồm chữ / số / khoảng trắng, không có từ nối (SAFE_JOIN_WORDS), hoặc `*`."""
     try:
         data = json.loads(read(QA / "an-toan.json") or "{}")
     except ValueError as e:
@@ -1808,22 +1819,22 @@ def load_safe_rules() -> tuple[list[dict], str]:
         objs = r.get("doi_tuong") if isinstance(r, dict) else None
         objs = [objs] if isinstance(objs, str) else objs
         act = r.get("thao_tac") if isinstance(r, dict) else None
-        name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or bool(safe_words(x)))
+        name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or bool(safe_key(x)))
         act_ok = isinstance(act, str) and (act.strip() == "*" or (
-            re.fullmatch(r"(?:[^\W_]| )+", unicodedata.normalize("NFKC", act).strip()) is not None
-            and bool(safe_words(act)) and not set(safe_words(act)) & SAFE_JOIN_WORDS))
+            re.fullmatch(r"(?:[^\W_]| )+", safe_clean(act).strip()) is not None
+            and bool(safe_words(act)) and not set(safe_words(act)) & set(SAFE_JOIN_WORDS)))
         ok = (isinstance(objs, list) and objs and all(name_ok(x) for x in objs) and act_ok
               and isinstance(r.get("muc"), str) and r["muc"].strip().lower() in SAFE_EXIT)
         if not ok:
             bad.append(i)
             continue
         out.append({**r, "_raw": [x.strip() for x in objs],
-                    "_objs": ["*" if x.strip() == "*" else safe_words(x) for x in objs],
+                    "_objs": ["*" if x.strip() == "*" else safe_key(x) for x in objs],
                     "_act": "*" if act.strip() == "*" else safe_words(act), "_lvl": r["muc"].strip().lower()})
     if bad:
         return out, (f"quy tắc {', '.join(map(str, bad[:8]))} sai dạng (`doi_tuong`: một tên, `*`, hoặc danh sách tên; "
-                     "`thao_tac`: một cụm từ chỉ gồm chữ / số / khoảng trắng — không dấu câu, không `hoặc` / `và` — hoặc `*`; "
-                     "nhiều thao tác thì viết nhiều quy tắc; `muc`: được · hỏi · cấm)")
+                     "`thao_tac`: một cụm từ chỉ gồm chữ / số / khoảng trắng — không dấu câu, không từ nối "
+                     f"{' / '.join(SAFE_JOIN_WORDS)} — hoặc `*`; nhiều thao tác thì viết nhiều quy tắc; `muc`: được · hỏi · cấm)")
     return out, ""
 
 
@@ -2322,8 +2333,10 @@ def cmd_tokens(args: list[str]) -> int:
 def cmd_an_toan(args: list[str]) -> int:
     """Tra `qa/an-toan.json` (khi nào phải tra: skill qa-targets §3 mục 1) — luật an toàn dạng máy đọc, không dựa vào trí nhớ.
     Mọi chỗ không chắc → `hỏi`; chỉ exit 0 mới được làm, mã khác = không được.
-    - Đối tượng: so theo dãy từ (`safe_words`). Hỏi `*` / trống / ghép bằng `,` `;` → hỏi. Tên hỏi không trùng tên nào có quy
-      tắc riêng nhưng chứa / nằm trong một tên như vậy ("màn F8", "F8/F9", "F8 và F9") → hỏi.
+    - Đối tượng: so bằng khoá `safe_key` (bỏ dấu câu, khoảng trắng, dấu thanh, hoa thường). Hỏi `*` / trống / ghép bằng `,` `;`
+      → hỏi. Tên hỏi không trùng tên nào trong file nhưng khoá chứa / nằm trong khoá một tên có quy tắc riêng → hỏi. Trùng
+      một tên nhưng có tên khác liên quan (khoá chứa / nằm trong) với quy tắc áp được và chặt hơn → hỏi (vd quy tắc ghi gộp
+      "Kho, Lương" cấm mà hỏi "Kho").
     - Thao tác hỏi phải có chữ (`*` / trống / toàn dấu câu → hỏi). Cụm từ quy tắc khớp nguyên từ, nằm trọn trong thao tác hỏi;
       `*` = mọi thao tác.
     - Khớp nhiều quy tắc → mức CHẶT NHẤT; riêng quy tắc `*` (đối tượng) bị quy tắc tên riêng thay thế khi cụm từ của quy tắc
@@ -2334,35 +2347,34 @@ def cmd_an_toan(args: list[str]) -> int:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
         return 2
     show = lambda v: ", ".join(map(str, v)) if isinstance(v, list) else v
-    sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # b nằm liền trong a
-    ow = safe_words(args[0])
-    if not ow or args[0].strip() == "*" or re.search(r"[,;]", args[0]):
+    sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # dãy b nằm liền trong a
+    ok_ = safe_key(args[0])
+    if not ok_ or args[0].strip() == "*" or re.search(r"[,;]", args[0]):
         print("hỏi — nêu đúng MỘT tên đối tượng như trong file (không `*`, không để trống, không ghép nhiều tên): tên riêng có "
               "thể có quy tắc cấm")
         return SAFE_EXIT["hỏi"]
     asked = " ".join(args[1:])
-    orig = re.findall(r"\w+", re.sub(r"[_\-–—/]+", " ", unicodedata.normalize("NFKC", asked)))
-    aw = tuple(fold_key(x) for x in orig)                    # cùng độ dài với orig (in lại đúng chữ gõ)
-    if not any(aw):
+    orig = re.findall(r"[^\W_]+", safe_clean(asked))
+    aw = safe_words(asked)                                       # cùng độ dài với orig (in lại đúng chữ gõ)
+    if not aw:
         print("hỏi — nêu cụm thao tác cụ thể (không `*`, không để trống)")
         return SAFE_EXIT["hỏi"]
     rules, err = load_safe_rules()
     if err:
         print(f"hỏi — qa/an-toan.json {err}: mọi thao tác phải hỏi người dùng tới khi sửa file")
         return SAFE_EXIT["hỏi"]
-    names = {o: raw for r in rules for o, raw in zip(r["_objs"], r["_raw"]) if o != "*"}
-    if ow not in names:
-        near = sorted({raw for o, raw in names.items() if sub(ow, o) or sub(o, ow)})
+    names = {k: raw for r in rules for k, raw in zip(r["_objs"], r["_raw"]) if k != "*"}
+    related = lambda k: k != "*" and k != ok_ and (ok_ in k or k in ok_)
+    if ok_ not in names:
+        near = sorted({raw for k, raw in names.items() if related(k)})
         if near:
             print(f"hỏi — `{args[0]}` không trùng tên nào trong file nhưng gần tên có quy tắc riêng ({', '.join(near[:5])}): "
                   "gọi đúng một tên như trong file, hoặc hỏi người dùng")
             return SAFE_EXIT["hỏi"]
     strict = {"được": 0, "hỏi": 1, "cấm": 2}
-    hits = []
-    for r in rules:
-        named, a, lvl = ow in r["_objs"], r["_act"], r["_lvl"]
-        if (named or "*" in r["_objs"]) and (a == "*" or sub(aw, a)):
-            hits.append((named, strict[lvl], lvl, r, a))
+    applies = lambda r: r["_act"] == "*" or sub(aw, r["_act"])
+    hits = [(ok_ in r["_objs"], strict[r["_lvl"]], r["_lvl"], r, r["_act"]) for r in rules
+            if (ok_ in r["_objs"] or "*" in r["_objs"]) and applies(r)]
     if not hits:
         print(f"hỏi — chưa có quy tắc cho `{args[0]}` · `{asked}` trong qa/an-toan.json: hỏi người dùng, ghi DECISIONS, "
               "rồi thêm quy tắc")
@@ -2385,6 +2397,12 @@ def cmd_an_toan(args: list[str]) -> int:
                   f"{show(r.get('doi_tuong'))} · {r.get('thao_tac')} · được (nguồn: {show(r.get('nguon')) or '?'}). Hỏi đúng cụm "
                   "từ trong file (bỏ mã / giá trị cụ thể như `QA-…`) nếu thao tác chỉ có vậy, không thì hỏi người dùng")
             return SAFE_EXIT["hỏi"]
+    rel = sorted({raw for q_ in rules if applies(q_) and strict[q_["_lvl"]] > strict[lvl]
+                  for k, raw in zip(q_["_objs"], q_["_raw"]) if related(k)})
+    if rel:
+        print(f"hỏi — `{args[0]}` liên quan tên có quy tắc chặt hơn cho thao tác này ({', '.join(rel[:5])}): có thể là quy tắc "
+              "ghi gộp nhiều đối tượng — hỏi người dùng (và tách quy tắc đó thành danh sách tên)")
+        return SAFE_EXIT["hỏi"]
     print(f"{lvl} — {show(r.get('doi_tuong'))} · {r.get('thao_tac')} (nguồn: {show(r.get('nguon')) or '?'})"
           + (f" · {r['ghi_chu']}" if r.get("ghi_chu") else ""))
     return SAFE_EXIT[lvl]

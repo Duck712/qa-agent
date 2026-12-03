@@ -22,8 +22,7 @@
       Abnormal: sai định dạng, ký tự lạ (toàn giác, khoảng trắng đầu/cuối, emoji, thẻ HTML, chuỗi kiểu SQL), thiếu một
       nửa điều kiện (chỉ có "từ" hoặc "đến"), giá trị ngoài miền (`checklists/form-input.md`, `checklists/abnormal.md`).
       Kể cả khi đội không viết TC mà chạy theo checklist có sẵn. Ca nào ngoài đặc tả → vẫn theo skill `qa` §1 luật 2.
-      Run ghi mức `nhanh` (skill qa luật 10, có DECISIONS): thiếu bộ abnormal mở rộng / ảnh ca không tiêu biểu không tính
-      là lệch (ca đó vẫn phải có bằng chứng loại khác — luật 5); phần không bớt vẫn soát đủ.
+      Run ghi mức `nhanh` (có DECISIONS) → soát theo skill qa §1 luật 10: phần được bớt không tính là lệch.
 - [ ] Kết quả ghi trong file nói được cả hai phía: normal ra sao, abnormal ra sao (thông báo lỗi, chặn nhập, cắt
       chữ…) — không chỉ "OK".
 - [ ] Mục ghi "không áp dụng" — đối tượng thật sự không có? Có đối tượng mà thiếu dữ liệu → đổi thành BLOCKED / chờ,

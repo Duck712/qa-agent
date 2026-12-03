@@ -1138,28 +1138,28 @@ def main() -> int:
           "an-toan mẫu: `load test` cấm, nhưng đo thời gian `load` trang không bị cấm nhầm", "")
     at_keep = at.read_text(encoding="utf-8")
     at.write_text(json.dumps({"quy_tac": [
-        {"doi_tuong": "*", "thao_tac": "F8 nhận dữ liệu", "muc": "cấm", "nguon": "#12"},
-        {"doi_tuong": "MAN-04", "thao_tac": "F8 nhận dữ liệu", "muc": "được", "nguon": "#48"},
+        {"doi_tuong": "*", "thao_tac": "SCR8 nhận dữ liệu", "muc": "cấm", "nguon": "#12"},
+        {"doi_tuong": "MAN-04", "thao_tac": "SCR8 nhận dữ liệu", "muc": "được", "nguon": "#48"},
         {"doi_tuong": "*", "thao_tac": "in", "muc": "được", "nguon": "#63"},
         {"doi_tuong": "*", "thao_tac": "in", "muc": "hỏi", "nguon": "#64"}]}, ensure_ascii=False), encoding="utf-8")
-    r = q("an-toan", "MAN-01", "F8 nhận dữ liệu")
+    r = q("an-toan", "MAN-01", "SCR8 nhận dữ liệu")
     check(r.returncode == 11 and r.stdout.startswith("cấm") and "#12" in r.stdout, "an-toan: quy tắc * cấm → exit 11, kèm nguồn", r.stdout)
-    r = q("an-toan", "man-04", "F8 nhận dữ liệu")
+    r = q("an-toan", "man-04", "SCR8 nhận dữ liệu")
     check(r.returncode == 0 and "#48" in r.stdout, "an-toan: quy tắc đúng tên đối tượng thắng * (không phân biệt hoa thường)", r.stdout)
-    r = q("an-toan", "man-04", "bấm F8 nhận dữ liệu thật")
+    r = q("an-toan", "man-04", "bấm SCR8 nhận dữ liệu thật")
     check(r.returncode == 10 and "thật" in r.stdout, "an-toan: thao tác có từ thừa ngoài cụm từ quy tắc `được` → hỏi, nêu phần thừa", r.stdout)
     r = q("an-toan", "MAN-02", "in")
     check(r.returncode == 10 and "#64" in r.stdout, "an-toan: cùng độ cụ thể → mức chặt hơn thắng", r.stdout)
     check(q("an-toan", "MAN-02", "xoá bản ghi").returncode == 10, "an-toan: không có quy tắc → hỏi (exit 10)", "")
     at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "in", "muc": "được", "nguon": "#63"},
-                                          {"doi_tuong": "*", "thao_tac": "F8 nhận dữ liệu", "muc": "được", "nguon": "#48"}]},
+                                          {"doi_tuong": "*", "thao_tac": "SCR8 nhận dữ liệu", "muc": "được", "nguon": "#48"}]},
                              ensure_ascii=False), encoding="utf-8")
     check(q("an-toan", "MAN-02", "đăng nhập login").returncode == 10,
           "an-toan: khớp nguyên từ — quy tắc `in` không khớp `login` (không cho phép nhầm)", "")
-    check(q("an-toan", "MAN-02", "F8").returncode == 10,
-          "an-toan: hỏi mơ hồ (`F8`) không nhận mức của quy tắc cụ thể hơn (`F8 nhận dữ liệu`) → hỏi", "")
+    check(q("an-toan", "MAN-02", "SCR8").returncode == 10,
+          "an-toan: hỏi mơ hồ (`SCR8`) không nhận mức của quy tắc cụ thể hơn (`SCR8 nhận dữ liệu`) → hỏi", "")
     check(q("an-toan", "MAN-02", "in").returncode == 0, "an-toan: hỏi đúng cụm từ quy tắc `được` → được", "")
-    check(q("an-toan", "MAN-02", "in F8 nhận dữ liệu").returncode == 0, "an-toan: thao tác ghép từ nhiều quy tắc `được` → được", "")
+    check(q("an-toan", "MAN-02", "in SCR8 nhận dữ liệu").returncode == 0, "an-toan: thao tác ghép từ nhiều quy tắc `được` → được", "")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "xem", "muc": "được", "nguon": "#5"},
         {"doi_tuong": "MAN-04", "thao_tac": "lưu", "muc": "được", "nguon": "#6"},
@@ -1174,77 +1174,95 @@ def main() -> int:
         {"doi_tuong": "KhachHang", "thao_tac": "xem khách hàng", "muc": "được", "nguon": "#9"},
         {"doi_tuong": "KhachHang", "thao_tac": "xoá dữ liệu QA", "muc": "được", "nguon": "#10"},
         {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#11"},
-        {"doi_tuong": "F8", "thao_tac": "in thử", "muc": "cấm", "nguon": "#12"}]}, ensure_ascii=False), encoding="utf-8")
+        {"doi_tuong": "SCR8", "thao_tac": "in thử", "muc": "cấm", "nguon": "#12"}]}, ensure_ascii=False), encoding="utf-8")
     for a in ("xem khách hàng xoá dữ liệu QA xoá khách hàng", "xoá dữ liệu QA xoá dữ liệu"):
         check(q("an-toan", "KhachHang", a).returncode == 10, f"an-toan đối kháng: ghép từ các quy tắc `được` sai thứ tự (`{a}`) → hỏi", "")
     check(q("an-toan", "KhachHang", "xem khách hàng rồi xoá dữ liệu QA").returncode == 10, "an-toan: từ nối `rồi` chưa được phủ → hỏi", "")
     check(q("an-toan", "KhachHang", "xem khách hàng xoá dữ liệu QA").returncode == 0, "an-toan: các đoạn đều khớp đúng thứ tự → được", "")
-    check(q("an-toan", "F8", "in thử").returncode == 11 and q("an-toan", "*", "in thử").returncode == 10
+    check(q("an-toan", "SCR8", "in thử").returncode == 11 and q("an-toan", "*", "in thử").returncode == 10
           and q("an-toan", "", "in thử").returncode == 10, "an-toan: đối tượng `*` / rỗng → hỏi (không né được quy tắc cấm của tên riêng)", "")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "gửi thông báo tới người thật", "muc": "cấm", "nguon": "#1"},
-        {"doi_tuong": "F8", "thao_tac": "gửi", "muc": "được", "nguon": "#2"},
-        {"doi_tuong": "F8", "thao_tac": "đọc", "muc": "được", "nguon": "#3"},
+        {"doi_tuong": "SCR8", "thao_tac": "gửi", "muc": "được", "nguon": "#2"},
+        {"doi_tuong": "SCR8", "thao_tac": "đọc", "muc": "được", "nguon": "#3"},
         {"doi_tuong": "*", "thao_tac": "xoá dữ liệu có sẵn", "muc": "hỏi", "nguon": "#4"}]}, ensure_ascii=False), encoding="utf-8")
-    r = q("an-toan", "F8", "gửi thông báo tới người thật")
+    r = q("an-toan", "SCR8", "gửi thông báo tới người thật")
     check(r.returncode == 11, "an-toan: quy tắc tên riêng cụm từ rộng (`gửi` được) không mở điều cấm cụ thể hơn của `*`", r.stdout)
-    r = q("an-toan", "F8", "đọc rồi xoá dữ liệu có sẵn")
+    r = q("an-toan", "SCR8", "đọc rồi xoá dữ liệu có sẵn")
     check(r.returncode == 10, "an-toan: thao tác gộp nhiều việc → mức chặt nhất (hỏi), không phải được", r.stdout)
     check(q("an-toan", "MAN-09", "xóa dữ liệu có sẵn").returncode == 10 and "#4" in q("an-toan", "MAN-09", "xóa dữ liệu có sẵn").stdout,
           "an-toan: `xóa` (dấu kiểu mới) khớp quy tắc ghi `xoá`", "")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#1"},
-        {"doi_tuong": ["F7", "F9"], "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"},
+        {"doi_tuong": ["SCR7", "SCR9"], "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"},
         {"doi_tuong": ["Nhập / Xuất kho"], "thao_tac": "xoá", "muc": "cấm", "nguon": "#4"},
         {"doi_tuong": "*", "thao_tac": "xoá", "muc": "được", "nguon": "#6"},
         {"doi_tuong": "Prod", "thao_tac": "*", "muc": "cấm", "nguon": "#7"},
         {"doi_tuong": "*", "thao_tac": "xem", "muc": "được", "nguon": "#8"},
         {"doi_tuong": "/api/orders", "thao_tac": "gọi thật", "muc": "cấm", "nguon": "#5"}]}, ensure_ascii=False), encoding="utf-8")
-    check(all(q("an-toan", o, "in thử").returncode == 11 for o in ("F9", "F7")) and q("an-toan", "F1", "in thử").returncode == 0,
+    check(all(q("an-toan", o, "in thử").returncode == 11 for o in ("SCR9", "SCR7")) and q("an-toan", "SCR1", "in thử").returncode == 0,
           "an-toan: `doi_tuong` danh sách áp cho từng tên", "")
-    r = q("an-toan", "F7", "in thử")
-    check("F7, F9 · in thử" in r.stdout, "an-toan: in danh sách tên gọn (không kiểu ['F7'])", r.stdout)
+    r = q("an-toan", "SCR7", "in thử")
+    check("SCR7, SCR9 · in thử" in r.stdout, "an-toan: in danh sách tên gọn (không kiểu ['SCR7'])", r.stdout)
     check(q("an-toan", "/api/orders", "gọi thật").returncode == 11, "an-toan: endpoint `/api/orders` vẫn là một tên", "")
     check(q("an-toan", "Nhập / Xuất kho", "xoá").returncode == 11, "an-toan: tên có ` / ` (viết trong danh sách) khớp nguyên tên → cấm", "")
     check(q("an-toan", "Prod", "xem").returncode == 11 and q("an-toan", "Prod", "bất kỳ").returncode == 11,
           "an-toan: `thao_tac: *` = mọi thao tác (Prod cấm hết, quy tắc * xem được không lọt)", "")
     check(q("an-toan", "KH, Admin", "xem").returncode == 10, "an-toan: hỏi ghép nhiều tên đối tượng → hỏi", "")
-    for bad in ({"doi_tuong": 8, "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "F8", "thao tac": "in thử", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "in thử", "muc": ["cấm"]}, "F8 cấm in",
-                {"doi_tuong": "F8", "thao_tac": "-", "muc": "cấm"}, {"doi_tuong": "/", "thao_tac": "in thử", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "in thử / xoá", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "in, xoá", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "xoá/sửa", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá | sửa", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "xoá hoặc sửa", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá、sửa", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "xoá\nsửa", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá-sửa", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "_", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá，sửa", "muc": "cấm"}):
+    for bad in ({"doi_tuong": 8, "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "SCR8", "thao tac": "in thử", "muc": "cấm"},
+                {"doi_tuong": "SCR8", "thao_tac": "in thử", "muc": ["cấm"]}, "SCR8 cấm in",
+                {"doi_tuong": "SCR8", "thao_tac": "-", "muc": "cấm"}, {"doi_tuong": "/", "thao_tac": "in thử", "muc": "cấm"},
+                {"doi_tuong": "SCR8", "thao_tac": "in thử / xoá", "muc": "cấm"}, {"doi_tuong": "SCR8", "thao_tac": "in, xoá", "muc": "cấm"},
+                {"doi_tuong": "SCR8", "thao_tac": "xoá/sửa", "muc": "cấm"}, {"doi_tuong": "SCR8", "thao_tac": "xoá | sửa", "muc": "cấm"},
+                {"doi_tuong": "SCR8", "thao_tac": "xoá hoặc sửa", "muc": "cấm"}, {"doi_tuong": "SCR8", "thao_tac": "xoá、sửa", "muc": "cấm"},
+                {"doi_tuong": "SCR8", "thao_tac": "xoá\nsửa", "muc": "cấm"}, {"doi_tuong": "SCR8", "thao_tac": "xoá-sửa", "muc": "cấm"},
+                {"doi_tuong": "SCR8", "thao_tac": "_", "muc": "cấm"}, {"doi_tuong": "SCR8", "thao_tac": "xoá，sửa", "muc": "cấm"}):
         at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "in thử", "muc": "được"}, bad]}, ensure_ascii=False),
                       encoding="utf-8")
-        r = q("an-toan", "F8", "in thử")
+        r = q("an-toan", "SCR8", "in thử")
         check(r.returncode == 10 and "sai dạng" in r.stdout and "quy tắc 2 sai dạng" in q("status").stdout,
               f"an-toan: quy tắc sai dạng {json.dumps(bad, ensure_ascii=False)[:40]} → mọi thao tác hỏi + status báo", r.stdout)
     # tên đối tượng so theo dãy từ; tên hỏi gần giống tên có quy tắc riêng → hỏi (không cần đoán dấu ngăn)
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#1"},
-        {"doi_tuong": "F8", "thao_tac": "in thử", "muc": "cấm", "nguon": "#2"},
+        {"doi_tuong": "SCR8", "thao_tac": "in thử", "muc": "cấm", "nguon": "#2"},
         {"doi_tuong": "Kho, Nhà cung cấp", "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"}]}, ensure_ascii=False), encoding="utf-8")
-    for o in ("F8 / F9", "F8/F9", "F8 và F9", "F8 F9", "màn F8", "Kho", "Nhà cung cấp"):
+    for o in ("SCR8 / SCR9", "SCR8/SCR9", "SCR8 và SCR9", "SCR8 SCR9", "màn SCR8", "Kho", "Nhà cung cấp"):
         check(q("an-toan", o, "in thử").returncode == 10, f"an-toan: tên `{o}` gần tên có quy tắc riêng → hỏi (không lọt quy tắc * được)", "")
-    for o in ("F8.", "`F8`", "f8", "F８"):
-        check(q("an-toan", o, "in thử").returncode == 11, f"an-toan: `{o}` cùng dãy từ với `F8` → áp quy tắc cấm của F8", "")
-    check(q("an-toan", "F1", "in thử").returncode == 0, "an-toan: tên không liên quan → theo quy tắc *", "")
+    for o in ("SCR8.", "`SCR8`", "scr8", "SCR８"):
+        check(q("an-toan", o, "in thử").returncode == 11, f"an-toan: `{o}` cùng dãy từ với `SCR8` → áp quy tắc cấm của SCR8", "")
+    check(q("an-toan", "SCR1", "in thử").returncode == 0, "an-toan: tên không liên quan → theo quy tắc *", "")
     at.write_text(json.dumps({"quy_tac": [
-        {"doi_tuong": "F8", "thao_tac": "*", "muc": "được", "nguon": ["#1", "#2"]},
-        {"doi_tuong": "F8", "thao_tac": "xoá", "muc": "cấm", "nguon": "#3"},
+        {"doi_tuong": "SCR8", "thao_tac": "*", "muc": "được", "nguon": ["#1", "#2"]},
+        {"doi_tuong": "SCR8", "thao_tac": "xoá", "muc": "cấm", "nguon": "#3"},
         {"doi_tuong": "*", "thao_tac": "xem", "muc": "được", "nguon": ["#4", "#5"]}]}, ensure_ascii=False), encoding="utf-8")
     for a in ("*", "-", "", "!!"):
-        check(q("an-toan", "F8", a).returncode == 10, f"an-toan: thao tác hỏi `{a}` (không có chữ) → hỏi", "")
-    check(q("an-toan", "F8", "xoá").returncode == 11 and q("an-toan", "F8", "sửa").returncode == 0,
-          "an-toan: F8 `*` được + `xoá` cấm → xoá cấm, việc khác được", "")
-    r = q("an-toan", "F2", "xem rồi xoá")
+        check(q("an-toan", "SCR8", a).returncode == 10, f"an-toan: thao tác hỏi `{a}` (không có chữ) → hỏi", "")
+    check(q("an-toan", "SCR8", "xoá").returncode == 11 and q("an-toan", "SCR8", "sửa").returncode == 0,
+          "an-toan: SCR8 `*` được + `xoá` cấm → xoá cấm, việc khác được", "")
+    r = q("an-toan", "SCR2", "xem rồi xoá")
     check(r.returncode == 10 and "#4, #5" in r.stdout and "['" not in r.stdout, "an-toan: nguồn dạng danh sách in gọn ở mọi nhánh", r.stdout)
     at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "*", "muc": "cấm", "nguon": "#1"},
-                                          {"doi_tuong": "F8", "thao_tac": "*", "muc": "được", "nguon": "#2"}]}), encoding="utf-8")
-    check(q("an-toan", "F8", "xem").returncode == 11, "an-toan: quy tắc `thao_tac: *` không bị quy tắc tên riêng thay → mức chặt nhất", "")
+                                          {"doi_tuong": "SCR8", "thao_tac": "*", "muc": "được", "nguon": "#2"}]}), encoding="utf-8")
+    check(q("an-toan", "SCR8", "xem").returncode == 11, "an-toan: quy tắc `thao_tac: *` không bị quy tắc tên riêng thay → mức chặt nhất", "")
+    # quy tắc ghi gộp nhiều tên trong một chuỗi: tên lẻ đã có quy tắc riêng vẫn không lọt quy tắc cấm của chuỗi gộp
+    for gop, le in (("Kho, Lương", "Kho"), ("SCR8 hoặc SCR9", "SCR9"), ("SCR8 SCR9", "SCR8")):
+        at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "xem", "muc": "được"},
+                                              {"doi_tuong": le, "thao_tac": "in thử", "muc": "được"},
+                                              {"doi_tuong": gop, "thao_tac": "xem", "muc": "cấm"}]}, ensure_ascii=False), encoding="utf-8")
+        r = q("an-toan", le, "xem")
+        check(r.returncode == 10 and gop in r.stdout, f"an-toan: `{le}` liên quan quy tắc gộp `{gop}` cấm → hỏi", r.stdout)
+        check(q("an-toan", le, "in thử").returncode == 0, f"an-toan: `{le}` thao tác không bị quy tắc gộp chặn → vẫn được", "")
+    # khoá tên: khác cách viết vẫn là một tên → áp đúng quy tắc cấm
+    at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "*", "muc": "được"},
+                                          {"doi_tuong": ["SCR-001", "Đơn hàng", "Màn lương"], "thao_tac": "xoá", "muc": "cấm"},
+                                          {"doi_tuong": "SCR8", "thao_tac": "İptal", "muc": "cấm"}]}, ensure_ascii=False), encoding="utf-8")
+    for o in ("SCR001", "scr 001", "Don hang", "ĐƠN HÀNG", "MànLương", "Man luong", "SCR\u200b-001"):
+        check(q("an-toan", o, "xoá").returncode == 11, f"an-toan: tên `{o}` cùng khoá với tên có quy tắc cấm → cấm", "")
+    check(q("an-toan", "SCR-001", "xo\u200bá").returncode == 11, "an-toan: ký tự vô hình trong thao tác hỏi không làm lọt quy tắc cấm", "")
+    check(q("an-toan", "SCR8", "İptal").returncode == 11, "an-toan: chữ đặc biệt (İ) tách / gập giống nhau ở quy tắc và câu hỏi", "")
+    at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "xem bài hay", "muc": "được"}]}, ensure_ascii=False), encoding="utf-8")
+    check(all(w in q("status").stdout for w in ("hoặc", "hay", "và", "or", "and")), "status: báo sai dạng nêu đủ các từ nối bị cấm", "")
     at.write_text(json.dumps({"quy_tac": {"doi_tuong": "*"}}), encoding="utf-8")
     check("`quy_tac` phải là danh sách" in q("status").stdout, "status: `quy_tac` không phải danh sách → báo đúng", "")
     at.write_text("{hỏng", encoding="utf-8")
