@@ -1151,10 +1151,11 @@ def main() -> int:
         return q("an-toan", o, a).returncode
 
     # 1. cơ bản: được chỉ khi trùng đúng; không có quy tắc → hỏi
-    at_rules(("*", "in", "được", "#1"), ("MAN-04", "xoá bản ghi QA", "được", "#2"), ("*", "xoá dữ liệu có sẵn", "hỏi", "#3"),
-             ("*", "xem", "được", ["#4", "#5"]))
+    at_rules((["MAN-01", "MAN-04"], "in", "được", "#1"), ("MAN-04", "xoá bản ghi QA", "được", "#2"),
+             ("*", "xoá dữ liệu có sẵn", "hỏi", "#3"), ("MAN-01", "xem", "được", ["#4", "#5"]))
     r = q("an-toan", "MAN-01", "in")
-    check(r.returncode == 0 and r.stdout.startswith("được") and "#1" in r.stdout, "an-toan: quy tắc * được, trùng đúng → exit 0", r.stdout)
+    check(r.returncode == 0 and r.stdout.startswith("được") and "#1" in r.stdout, "an-toan: quy tắc được (danh sách tên), tên + cụm trùng đúng → exit 0", r.stdout)
+    check(at_rc("MAN-02", "in") == 10, "an-toan: tên không có trong quy tắc được → hỏi", "")
     check(at_rc("MAN-01", "IN") == 0 and at_rc("MAN-01", "in.") == 0, "an-toan: bỏ qua hoa thường / dấu câu", "")
     check(at_rc("MAN-01", "in thử") == 10, "an-toan: thao tác không trùng đúng cụm của quy tắc được → hỏi", "")
     check(at_rc("MAN-04", "xoá bản ghi QA") == 0 and at_rc("man-04", "xóa bản ghi QA") == 0 and at_rc("MAN 04", "xoá bản ghi qa") == 0,
@@ -1171,13 +1172,13 @@ def main() -> int:
     check(q("an-toan", "MAN-01").returncode == 2, "an-toan: thiếu đối số → exit 2 (không phải 0)", "")
 
     # 2. mức chặt nhất; quy tắc được cụ thể hơn thay quy tắc cấm / hỏi chỉ khi trùng đúng thao tác hỏi
-    at_rules(("*", "nhận dữ liệu", "cấm", "#12"), ("MAN-04", "nhận dữ liệu", "được", "#48"), ("*", "in", "được", "#63"),
-             ("*", "in", "hỏi", "#64"), ("SCR8", "sửa", "được", "#5"), ("SCR8", "xoá bản ghi", "được", "#6"), ("SCR8", "xoá", "cấm", "#7"))
+    at_rules(("*", "nhận dữ liệu", "cấm", "#12"), ("MAN-04", "nhận dữ liệu", "được", "#48"), ("X", "in", "được", "#63"),
+             ("X", "in", "hỏi", "#64"), ("SCR8", "sửa", "được", "#5"), ("SCR8", "xoá bản ghi", "được", "#6"), ("SCR8", "xoá", "cấm", "#7"))
     check(at_rc("MAN-01", "nhận dữ liệu") == 11, "an-toan: quy tắc * cấm áp cho tên không có quy tắc riêng", "")
     r = q("an-toan", "MAN-04", "nhận dữ liệu")
     check(r.returncode == 0 and "#48" in r.stdout, "an-toan: tên riêng cùng cụm từ thay quy tắc * cấm", r.stdout)
     check(at_rc("MAN-04", "bấm nhận dữ liệu thật") == 11, "an-toan: thao tác khác cụm của quy tắc riêng → quy tắc * cấm vẫn áp", "")
-    check(at_rc("X", "in") == 10, "an-toan: cùng cụm được + hỏi → mức chặt nhất (hỏi)", "")
+    check(at_rc("X", "in") == 10, "an-toan: cùng tên, cùng cụm được + hỏi → mức chặt nhất (hỏi)", "")
     check(at_rc("SCR8", "xoá") == 11 and at_rc("SCR8", "xoá dữ liệu") == 11 and at_rc("SCR8", "sửa") == 0
           and at_rc("SCR8", "xoá bản ghi") == 0,
           "an-toan: cùng tên — `xoá` cấm; cụm được dài hơn trùng đúng (`xoá bản ghi`) thay; việc khác được", "")
@@ -1185,10 +1186,9 @@ def main() -> int:
     check(at_rc("SCR8", "xem") == 11, "an-toan: quy tắc `thao_tac: *` cấm (đối tượng *) không bị quy tắc riêng thay", "")
     at_rules(("SCR8", "*", "cấm", "#1"), ("SCR8", "xem", "được", "#2"))
     check(at_rc("SCR8", "xem") == 11, "an-toan: quy tắc `thao_tac: *` cấm không bị quy tắc được cụ thể thay", "")
-    at_rules(("*", "xoá", "cấm", "#1"), ("*", "xoá bản nháp", "được", "#2"), ("Kho", "xoá dữ liệu", "cấm", "#3"),
-             ("*", "xoá dữ liệu QA", "được", "#4"))
-    check(at_rc("X", "xoá bản nháp") == 0, "an-toan: cả hai `*` — cụm được dài hơn trùng đúng thay cụm cấm ngắn hơn", "")
-    check(at_rc("Kho", "xoá dữ liệu QA") == 11, "an-toan: quy tắc được `*` không thay quy tắc cấm có tên riêng", "")
+    at_rules(("*", "xoá", "cấm", "#1"), ("X", "xoá bản nháp", "được", "#2"))
+    check(at_rc("X", "xoá bản nháp") == 0 and at_rc("Y", "xoá bản nháp") == 11,
+          "an-toan: quy tắc được tên riêng, cụm dài hơn thay quy tắc * cấm — chỉ cho đúng tên đó", "")
     at_rules(("*", "gửi thông báo tới người thật", "cấm", "#1"), ("MAN-04", "gửi thông báo tới người thật nhóm test", "được", "#3"),
              ("*", "xoá dữ liệu có sẵn", "hỏi", "#4"), ("MAN-04", "xoá dữ liệu có sẵn QA", "được", "#5"),
              ("Kho", "xoá dữ liệu", "cấm", "#6"), ("Kho", "xoá dữ liệu QA", "được", "#7"))
@@ -1199,10 +1199,11 @@ def main() -> int:
     check(at_rc("MAN-04", "gửi thông báo tới người thật") == 11, "an-toan: quy tắc riêng không trùng đúng → quy tắc * cấm áp", "")
     check(at_rc("Kho", "xoá dữ liệu QA") == 0 and at_rc("Kho", "xoá dữ liệu") == 11,
           "an-toan: cùng tên, cụm được dài hơn thay cụm cấm ngắn hơn chỉ khi trùng đúng", "")
-    at_rules(("*", "in", "được", "#1"), ("SCR8", "*", "được", "#2"))
-    r = q("status")
-    check(at_rc("X", "in") == 10 and "sai dạng" in r.stdout and "quy tắc được phải ghi rõ cụm thao tác" in r.stdout,
-          "an-toan: quy tắc được `thao_tac: *` → sai dạng (mọi thao tác hỏi + status báo)", r.stdout)
+    for bad_ok in (("SCR8", "*", "được", "#2"), ("*", "in", "được", "#2"), (["X", "*"], "in", "được", "#2")):
+        at_rules(("X", "in", "được", "#1"), bad_ok)
+        r = q("status")
+        check(at_rc("X", "in") == 10 and "sai dạng" in r.stdout and "quy tắc được phải ghi rõ tên đối tượng và cụm thao tác" in r.stdout,
+              f"an-toan: quy tắc được có `*` ({bad_ok[0]} · {bad_ok[1]}) → sai dạng (mọi thao tác hỏi + status báo)", r.stdout)
 
     # 3. gõ không dấu / viết liền / chèn từ / ký tự vô hình / quy tắc ghi gộp không né được quy tắc cấm — kể cả khi chính
     #    cụm gõ lệch đó có quy tắc được trùng đúng
@@ -1218,35 +1219,50 @@ def main() -> int:
     check(at_rc("Kho", "tiêu tiền thật") == 11 and at_rc("Kho", "xem") == 0 and at_rc("Kho", "xem dữ liệu") == 0,
           "an-toan: khớp đúng vẫn cấm; thao tác không liên quan vẫn được", "")
 
-    # 4. tên đối tượng: trùng đúng mới áp; gần giống tên có quy tắc cấm (kể cả một phần của tên ghi gộp) → hỏi
-    at_rules(("*", "xem", "được", "#1"), ("SCR8", "xem", "cấm", "#2"), ("Kho, Lương", "xem", "cấm", "#3"), ("Kho", "in thử", "được", "#4"),
+    # 4. tên đối tượng: trùng đúng mới áp; gần giống tên có quy tắc cấm (kể cả một phần của tên ghi gộp) → hỏi, kể cả khi
+    #    chính tên gõ lệch đó có quy tắc được trùng đúng
+    gan = ("màn SCR8", "SCR8/SCR9", "SCR8 và SCR9", "SCR8 SCR9", "Kho", "màn Lương", "LươngList", "Mã hạng", "SCR001",
+           "Don hang", "Đơn", "Kho, Lương, Hàng", "Khoản vay", "Thue")
+    at_rules(*[(o, "xem", "được", "#1") for o in gan + ("SCR1", "Báo cáo")], ("SCR8", "xem", "cấm", "#2"), ("Kho, Lương", "xem", "cấm", "#3"), ("Kho", "in thử", "được", "#4"),
              ("Mã hàng", "xem", "cấm", "#5"), ("SCR-001", "xem", "cấm", "#6"), ("Đơn hàng", "xem", "cấm", "#7"),
-             ("Lương", "in thử", "được", "#8"), ("Thuế", "*", "cấm", "#9"))
+             ("Lương", "in thử", "được", "#8"), ("Thuế", "*", "cấm", "#9"), ("Production DB", "*", "cấm", "#10"))
     for o in ("SCR8.", "`SCR8`", "scr8", "SCR８", "SCR​8", "ĐƠN HÀNG", "scr 001"):
         check(at_rc(o, "xem") == 11, f"an-toan: `{o}` trùng tên có quy tắc cấm → cấm", "")
-    for o in ("màn SCR8", "SCR8/SCR9", "SCR8 và SCR9", "SCR8 SCR9", "Kho", "màn Lương", "LươngList", "Mã hạng", "SCR001",
-              "Don hang", "Đơn", "Kho, Lương, Hàng", "Khoản vay", "Thue"):
+    for o in gan:
         check(at_rc(o, "xem") == 10, f"an-toan: `{o}` gần tên có quy tắc cấm → hỏi", "")
     check(at_rc("Lương", "in thử") == 0 and at_rc("Kho", "in thử") == 0, "an-toan: quy tắc gộp chỉ chặn thao tác của nó", "")
     check(at_rc("Luồng", "in thử") == 10, "an-toan: `Luồng` khác `Lương` → không mượn quy tắc được của `Lương`", "")
     for o in ("SCR1", "Báo cáo"):
-        check(at_rc(o, "xem") == 0, f"an-toan: `{o}` không liên quan tên có quy tắc → theo quy tắc *", "")
+        check(at_rc(o, "xem") == 0, f"an-toan: `{o}` không liên quan tên có quy tắc cấm → theo quy tắc được của nó", "")
+    for o in ("SCR08", "SCR 08", "Prodution DB", "Production"):
+        check(at_rc(o, "xem") == 10, f"an-toan: `{o}` (gõ lệch, không có quy tắc được trùng đúng) → hỏi", "")
 
     # 5. file sai dạng / hỏng → mọi thao tác hỏi + status báo
     for bad in ({"doi_tuong": "", "thao_tac": "in", "muc": "cấm"}, {"doi_tuong": [], "thao_tac": "in", "muc": "cấm"},
                 {"doi_tuong": ["X", ""], "thao_tac": "in", "muc": "cấm"}, {"doi_tuong": "X", "thao_tac": "", "muc": "cấm"},
                 {"doi_tuong": "X", "thao_tac": "!!", "muc": "cấm"}, {"doi_tuong": "X", "thao_tac": ["in"], "muc": "cấm"},
-                {"doi_tuong": "X", "thao_tac": "in", "muc": "chặn"}, {"doi_tuong": "X", "thao_tac": "in"}, "X cấm in"):
-        at_rules(("*", "in", "được", "#1"), bad)
+                {"doi_tuong": "X", "thao_tac": "in", "muc": "chặn"}, {"doi_tuong": "X", "thao_tac": "in"}, "X cấm in",
+                {"doi_tuong": "*", "thao_tac": "in", "muc": "cấm", "moi_truong": "staging"}):
+        at_rules(("X", "in", "được", "#1"), bad)
         r = q("status")
         check(at_rc("X", "in") == 10 and "an-toan.json" in r.stdout and "sai dạng" in r.stdout,
               f"an-toan: quy tắc sai dạng {json.dumps(bad, ensure_ascii=False)[:40]} → mọi thao tác hỏi + status báo", r.stdout)
     at.write_text('{"quy_tac": [{"doi_tuong": "*", "thao_tac": "xoá", "muc": "cấm"}], '
-                  '"quy_tac": [{"doi_tuong": "*", "thao_tac": "xoá", "muc": "được"}]}', encoding="utf-8")
+                  '"quy_tac": [{"doi_tuong": "X", "thao_tac": "xoá", "muc": "được"}]}', encoding="utf-8")
     check(at_rc("X", "xoá") == 10 and "khoá lặp" in q("status").stdout, "an-toan: JSON khoá lặp → hỏi + status báo", "")
     at.write_text(json.dumps({"quy_tac": {"doi_tuong": "*"}}), encoding="utf-8")
     check("`quy_tac` phải là danh sách" in q("status").stdout and at_rc("X", "in") == 10,
           "an-toan: `quy_tac` không phải danh sách → hỏi + status báo", "")
+    for raw, why in (("", "file rỗng"), ("[]", "phải là object"), ("{}", "thiếu `quy_tac`"),
+                     ('{"quy_tắc": [{"doi_tuong": "*", "thao_tac": "xoá", "muc": "cấm"}]}', "khoá lạ ở cấp trên")):
+        at.write_text(raw, encoding="utf-8")
+        r = q("status")
+        check(at_rc("X", "xoá") == 10 and why in r.stdout, f"an-toan: file {why} → hỏi + status báo", r.stdout)
+    at.write_bytes('{"quy_tac": [{"doi_tuong": "X", "thao_tac": "xem", "muc": "được"}, {"doi_tuong": "@@", "thao_tac": "*", '
+                   '"muc": "cấm"}]}'.encode("utf-8").replace(b"@@", "Màn X".encode("cp1252")))   # tên chép từ nguồn mã hoá khác
+    check(at_rc("X", "xem") == 10 and "UTF-8" in q("status").stdout, "an-toan: file không phải UTF-8 → hỏi + status báo", "")
+    at_rules({"doi_tuong": "X", "thao_tac": "in", "muc": "được", "$ghi": "ghi chú riêng"})
+    check(at_rc("X", "in") == 0 and "an-toan.json" not in q("status").stdout, "an-toan: khoá ghi chú `$…` trong quy tắc được nhận", "")
     at.write_text("{hỏng", encoding="utf-8")
     check(at_rc("MAN-01", "in") == 10 and "an-toan.json không đọc được" in q("status").stdout, "an-toan: file hỏng → hỏi + status nhắc", "")
     at.write_text(at_keep, encoding="utf-8")

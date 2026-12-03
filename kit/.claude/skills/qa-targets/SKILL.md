@@ -61,7 +61,7 @@ Một sản phẩm thường có nhiều target (web + api + mobile) — mỗi t
    ngoài, in / chạy thật, xử lý hàng loạt, không hoàn tác được). Ngoài các trường hợp đó, dữ liệu mang prefix của mình
    làm theo mục này, không cần tra. Cách tra:
    `python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <cụm thao tác>` — tên đối tượng và cụm thao tác đúng như
-   trong file, bỏ mã / giá trị cụ thể (quy tắc được luôn ghi rõ cụm và chỉ khớp khi trùng đúng — gõ lệch ra `hỏi`); **chỉ exit 0 mới làm**,
+   trong file, bỏ mã / giá trị cụ thể (quy tắc được luôn ghi rõ tên và cụm, chỉ khớp khi trùng đúng cả hai — gõ lệch ra `hỏi`); **chỉ exit 0 mới làm**,
    mã khác (kể cả lỗi lệnh) là không.
 2. **Dữ liệu tạo/dọn qua đường chính thức** (UI/API/lệnh của sản phẩm). Không chạm thẳng DB production.
    Staging chỉ khi SCOPE ghi cho phép.

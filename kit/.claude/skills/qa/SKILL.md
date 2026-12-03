@@ -161,7 +161,7 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 
 Việc không có trong bảng → đề xuất cách làm theo tinh thần gần nhất, hỏi người dùng trước khi làm.
 
-**Hồ sơ quy trình** (`QA.md` dòng `Hồ sơ quy trình:`, hỏi người dùng khi khởi tạo): `theo-tc` (mặc định — quan điểm → TC → run) ·
+**Hồ sơ quy trình** (`QA.md` dòng `Hồ sơ quy trình:`, hỏi người dùng ở `/qa-plan` bước 4; chưa hỏi thì giữ `theo-tc`): `theo-tc` (mặc định — quan điểm → TC → run) ·
 `checklist-khach` (chạy theo checklist / mẫu của khách thay TC, tiến độ theo file của đội) · `so-sanh` (kỳ vọng = bản cũ,
 `qa-knowledge/checklists/so-sanh-truoc-sau.md`) · `kiem-lai-bug` · `kham-pha`. `status` đọc dòng này để không báo thiếu
 TC / run khi dự án không dùng; luật chung (normal + abnormal, bằng chứng, review) áp cho mọi hồ sơ.

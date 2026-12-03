@@ -33,7 +33,8 @@
                                                                   tra qa/an-toan.json: được (exit 0) · hỏi (10) · cấm (11); không có quy tắc = hỏi
 
 Không phải cổng chặn — chỉ báo. Không tự đặt con số nào: tiêu chí đạt, mức rủi ro, N lần chạy AI lấy từ SCOPE do
-người dùng chốt; thiếu hoặc không đọc được thì báo "chưa chốt", không dùng mặc định. Exit 0 sạch · 1 có lỗi · 2 sai cách gọi.
+người dùng chốt; thiếu hoặc không đọc được thì báo "chưa chốt", không dùng mặc định. Exit 0 sạch · 1 có lỗi · 2 sai cách gọi
+(riêng `an-toan`: 0 được · 10 hỏi · 11 cấm).
 """
 
 from __future__ import annotations
@@ -1822,16 +1823,36 @@ def _safe_no_dup(pairs: list) -> dict:
     return dict(pairs)
 
 
+SAFE_RULE_KEYS = ("doi_tuong", "thao_tac", "muc", "nguon", "ghi_chu")   # khoá khác (trừ `$…` ghi chú) → sai dạng
+
+
 def load_safe_rules() -> tuple[list[dict], str]:
     """Đọc `qa/an-toan.json` → (quy tắc đã chuẩn, lỗi). Lỗi khác rỗng → `an-toan` trả `hỏi` cho MỌI thao tác (quy tắc cấm
-    ghi sai dạng mà bị bỏ qua thì quy tắc được sẽ lọt), `status` báo. Dạng đúng: `doi_tuong` = một tên (chuỗi), danh sách
-    tên, hoặc `*`; `thao_tac` = một cụm từ, hoặc `*` (chỉ cho quy tắc cấm / hỏi — quy tắc được phải ghi rõ cụm thao tác);
-    tên / cụm từ phải có chữ hoặc số; `muc` = được · hỏi · cấm. JSON có khoá lặp → lỗi."""
+    ghi sai / đọc sai mà bị bỏ qua thì quy tắc được sẽ lọt), `status` báo. Chưa có file → không quy tắc nào (mọi thao tác
+    hỏi), không lỗi. Dạng đúng: file UTF-8, object chỉ có `quy_tac` (danh sách) và khoá ghi chú `$…`; mỗi quy tắc chỉ có
+    khoá SAFE_RULE_KEYS (cộng `$…`); `doi_tuong` = một tên (chuỗi), danh sách tên, hoặc `*`; `thao_tac` = một cụm từ, hoặc
+    `*`; tên / cụm từ phải có chữ hoặc số; `muc` = được · hỏi · cấm; quy tắc `được` phải ghi rõ tên đối tượng VÀ cụm thao
+    tác (không `*` — danh sách cho phép). JSON có khoá lặp → lỗi."""
+    p = QA / "an-toan.json"
+    if not p.is_file():
+        return [], ""
     try:
-        data = json.loads(read(QA / "an-toan.json") or "{}", object_pairs_hook=_safe_no_dup)
-    except ValueError as e:
+        text = unicodedata.normalize("NFC", p.read_bytes().decode("utf-8-sig"))
+        data = json.loads(text, object_pairs_hook=_safe_no_dup) if text.strip() else None
+    except UnicodeDecodeError:
+        return [], "không đọc được (không phải UTF-8 — lưu lại file dạng UTF-8)"
+    except (OSError, ValueError) as e:
         return [], f"không đọc được ({e})"
-    rules = data.get("quy_tac", []) if isinstance(data, dict) else None
+    if data is None:
+        return [], "file rỗng"
+    if not isinstance(data, dict):
+        return [], "phải là object có `quy_tac`"
+    extra = [k for k in data if k != "quy_tac" and not k.startswith("$")]
+    if extra:
+        return [], f"khoá lạ ở cấp trên: {', '.join(extra[:5])} (chỉ có `quy_tac` và ghi chú `$…`)"
+    if "quy_tac" not in data:
+        return [], "thiếu `quy_tac`"
+    rules = data["quy_tac"]
     if not isinstance(rules, list):
         return [], "`quy_tac` phải là danh sách"
     out, bad = [], []
@@ -1842,7 +1863,8 @@ def load_safe_rules() -> tuple[list[dict], str]:
         name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or bool(safe_words(x)))
         lvl = r["muc"].strip().lower() if isinstance(r, dict) and isinstance(r.get("muc"), str) else ""
         ok = (isinstance(objs, list) and objs and all(name_ok(x) for x in objs) and name_ok(act) and lvl in SAFE_EXIT
-              and not (lvl == "được" and act.strip() == "*"))
+              and all(k in SAFE_RULE_KEYS or k.startswith("$") for k in r)
+              and not (lvl == "được" and (act.strip() == "*" or any(x.strip() == "*" for x in objs))))
         if not ok:
             bad.append(i)
             continue
@@ -1852,8 +1874,8 @@ def load_safe_rules() -> tuple[list[dict], str]:
                     "_near_act": "*" if star else safe_parts(act), "_lvl": lvl})
     if bad:
         return out, (f"quy tắc {', '.join(map(str, bad[:8]))} sai dạng (`doi_tuong`: một tên, danh sách tên, hoặc `*`; "
-                     "`thao_tac`: một cụm từ, hoặc `*` chỉ cho quy tắc cấm / hỏi — quy tắc được phải ghi rõ cụm thao tác; "
-                     "tên / cụm từ phải có chữ hoặc số; `muc`: được · hỏi · cấm)")
+                     "`thao_tac`: một cụm từ hoặc `*`; quy tắc được phải ghi rõ tên đối tượng và cụm thao tác — không `*`; "
+                     f"tên / cụm từ phải có chữ hoặc số; `muc`: được · hỏi · cấm; chỉ các khoá {' · '.join(SAFE_RULE_KEYS)})")
     return out, ""
 
 
@@ -2351,13 +2373,13 @@ def cmd_tokens(args: list[str]) -> int:
 
 def cmd_an_toan(args: list[str]) -> int:
     """Tra `qa/an-toan.json` (khi nào phải tra: skill qa-targets §3 mục 1) — luật an toàn dạng máy đọc, không dựa vào trí nhớ.
-    Chỉ exit 0 mới được làm; mã khác = không được. Danh sách cho phép, khớp chính xác — gõ lệch thì chỉ có thể ra `hỏi`:
+    Chỉ exit 0 mới được làm; mã khác = không được. Danh sách cho phép, khớp chính xác: chỉ ra `được` khi tên đối tượng VÀ
+    cụm thao tác trùng đúng một quy tắc `được` (quy tắc được luôn ghi rõ cả hai, không `*`) — gõ lệch chỉ có thể ra `hỏi`.
     1. So theo dãy từ `safe_words` (bỏ qua hoa thường, dấu câu, kiểu bỏ dấu xoá / xóa, ký tự vô hình; giữ dấu thanh).
-       Đối tượng khớp: tên trùng đúng, hoặc quy tắc `*`. Quy tắc `được` (luôn ghi rõ cụm, không `*`) khớp khi cụm từ trùng
-       ĐÚNG cả thao tác hỏi; quy tắc cấm / hỏi khớp khi cụm từ nằm liền trong thao tác hỏi (hoặc `thao_tac: *`).
+       Quy tắc `được` khớp khi tên trùng đúng và cụm từ trùng ĐÚNG cả thao tác hỏi; quy tắc cấm / hỏi khớp khi tên trùng
+       đúng (hoặc `*`) và cụm từ nằm liền trong thao tác hỏi (hoặc `thao_tac: *`).
     2. Không quy tắc nào khớp → hỏi. Khớp nhiều → mức CHẶT NHẤT, trừ: quy tắc cấm / hỏi (thao_tac khác `*`) được bỏ qua khi
-       có quy tắc `được` trùng đúng thao tác hỏi và cụ thể hơn nó — cụm từ dài hơn (quy tắc được có tên riêng, hoặc cả hai
-       `*`), hoặc cùng cụm từ nhưng quy tắc được có tên riêng còn quy tắc cấm / hỏi là `*`.
+       có quy tắc `được` khớp mà cụ thể hơn nó — cụm từ dài hơn, hoặc cùng cụm từ nhưng quy tắc cấm / hỏi là đối tượng `*`.
     3. Ra `được` mà còn quy tắc cấm / hỏi GẦN GIỐNG (chưa khớp ở bước 1) → hỏi. Gần giống = cả đối tượng (hoặc `*`) lẫn thao
        tác (hoặc `*`) liên quan, so trên dạng bỏ dấu thanh, với từng phần của tên / cụm ghi gộp (`safe_parts`): thao tác —
        mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự khớp cả phần đầu: test ⊂ tests) hoặc
@@ -2410,8 +2432,7 @@ def cmd_an_toan(args: list[str]) -> int:
     def excused(r: dict) -> bool:                                # bước 2: quy tắc được cụ thể hơn thay quy tắc cấm / hỏi
         if r["_lvl"] == "được" or r["_act"] == "*":
             return False
-        star = not named(r)
-        return any((len(c["_act"]) > len(r["_act"]) and (named(c) or star)) or (named(c) and star) for c in exact_ok)
+        return any(len(c["_act"]) > len(r["_act"]) or not named(r) for c in exact_ok)   # quy tắc được luôn có tên riêng
 
     live = [r for r in M if not excused(r)]
     r = max(live, key=lambda x: (strict[x["_lvl"]], named(x)))
