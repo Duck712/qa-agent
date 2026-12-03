@@ -65,8 +65,8 @@ Agent chạy theo mức effort (suy nghĩ) người dùng đặt — agent **kh�
 4. Đang chạy mà đơn vị lộ ra phức tạp hơn dự kiến (lệch khó lần, nhiều nhánh hơn) → dừng ở điểm an toàn, báo, đề xuất nâng mức.
    Không tự nâng — chờ người dùng đổi.
 5. **Model** đi cùng effort, theo loại việc: việc nhẹ (xem / đọc, in, xuất file, master đơn giản; so sánh mà script so, mắt chỉ xem phần khác) → model tầm trung
-   là đủ; ghi dữ liệu, lần nguyên nhân lệch, thiết kế / review TC, việc đụng luật an toàn → model mạnh nhất đang có, tối thiểu
-   high. Tên model đổi theo thời gian — người dùng chốt model cụ thể thì ghi DECISIONS.
+   là đủ; ghi dữ liệu, lần nguyên nhân lệch, thiết kế / review TC, việc đụng luật an toàn → model mạnh nhất đang có, effort tối
+   thiểu high. Tên model đổi theo thời gian — người dùng chốt model cụ thể thì ghi DECISIONS.
 6. **Phân vân thì chọn mức cao hơn** — chất lượng trước, token sau. Hạ mức cho một loại việc chỉ sau khi chạy thử vài đơn vị và
    so số lệch review với mức cao, **tách** lệch chữ / ảnh khỏi thiếu ca / kết luận sai (gộp chung thì không biết mức thấp có bỏ
    sót không).

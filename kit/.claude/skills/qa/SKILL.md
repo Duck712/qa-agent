@@ -236,8 +236,8 @@ lại thao tác; subagent tra file lớn bằng lọc / từ khoá thay vì đ�
 
 Việc nhỏ (vài TC, một target) thì tự làm, không cần subagent.
 
-Đơn vị việc rủi ro cao (ghi dữ liệu, xử lý hàng loạt, nhiều nhánh): khi báo model / effort, đề xuất kèm cho subagent review
-chạy model / effort cao hơn hoặc khác phiên chính (`qa-knowledge/techniques-judgement.md` §6); người dùng chọn.
+Đơn vị việc rủi ro cao: khi báo model / effort, đề xuất reviewer theo `qa-knowledge/techniques-judgement.md` §6 mục 7;
+người dùng chọn.
 
 Subagent **không hỏi người dùng được** — gặp điều chưa rõ thì dừng TC đó, trả về câu hỏi; phiên chính hỏi người
 dùng rồi giao lại. Phiên chính không tự trả lời thay người dùng.

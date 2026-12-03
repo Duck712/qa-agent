@@ -1,5 +1,5 @@
 {
-  "$comment": "Quyết định an toàn của dự án dạng máy đọc. Mỗi quy tắc: doi_tuong (tên màn / endpoint / job; nhiều tên → danh sách, hoặc ngăn bằng , ; ; * = mọi đối tượng), thao_tac (cụm từ), muc (được · hỏi · cấm), nguon (DECISIONS #n), ghi_chu. Cách khớp: tên đối tượng không phân biệt hoa thường / kiểu dấu, hoặc *; cụm từ khớp nguyên từ, nằm trọn trong thao tác hỏi; khớp nhiều quy tắc → mức chặt nhất, trừ quy tắc * bị quy tắc tên riêng có cụm từ chứa trọn nó thay thế; ra được chỉ khi mọi từ của thao tác hỏi thuộc một chỗ khớp của quy tắc được. Có quy tắc sai dạng → mọi thao tác trả hỏi. Mã thoát của `qa_check.py an-toan`: 0 được · 10 hỏi · 11 cấm. Khi nào phải tra: skill qa-targets §3 mục 1. DECISIONS vẫn là nơi ghi nguyên văn lời người dùng.",
+  "$comment": "Quyết định an toàn của dự án dạng máy đọc. Mỗi quy tắc: doi_tuong (MỘT tên màn / endpoint / job, hoặc * = mọi đối tượng, hoặc danh sách tên [\"A\", \"B\"]; chuỗi chứa `,` `;` ` / ` bị coi là sai dạng — tên có dấu đó thì viết trong danh sách), thao_tac (một cụm từ, hoặc * = mọi thao tác; nhiều thao tác → nhiều quy tắc), muc (được · hỏi · cấm), nguon (DECISIONS #n), ghi_chu. Cách khớp: tên đối tượng không phân biệt hoa thường / kiểu dấu; cụm từ khớp nguyên từ, nằm trọn trong thao tác hỏi; khớp nhiều quy tắc → mức chặt nhất, trừ quy tắc * bị quy tắc tên riêng có cụm từ chứa trọn nó thay thế; ra được chỉ khi mọi từ của thao tác hỏi thuộc một chỗ khớp của quy tắc được. Có quy tắc sai dạng → mọi thao tác trả hỏi. Mã thoát của `qa_check.py an-toan`: 0 được · 10 hỏi · 11 cấm. Khi nào phải tra: skill qa-targets §3 mục 1. DECISIONS vẫn là nơi ghi nguyên văn lời người dùng.",
   "quy_tac": [
     {
       "doi_tuong": "*",
@@ -28,17 +28,17 @@
     },
     {
       "doi_tuong": "*",
-      "thao_tac": "load",
+      "thao_tac": "load test",
       "muc": "cấm",
       "nguon": "mặc định kit (skill qa §1 luật 7)",
-      "ghi_chu": "load / stress chỉ khi SCOPE khai môi trường riêng"
+      "ghi_chu": "SCOPE §7 cho phép (môi trường riêng) → thêm quy tắc tên riêng mức được cho đúng đối tượng, nguồn DECISIONS"
     },
     {
       "doi_tuong": "*",
-      "thao_tac": "stress",
+      "thao_tac": "stress test",
       "muc": "cấm",
       "nguon": "mặc định kit (skill qa §1 luật 7)",
-      "ghi_chu": "load / stress chỉ khi SCOPE khai môi trường riêng"
+      "ghi_chu": "SCOPE §7 cho phép (môi trường riêng) → thêm quy tắc tên riêng mức được cho đúng đối tượng, nguồn DECISIONS"
     }
   ]
 }

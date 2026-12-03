@@ -87,14 +87,14 @@ def handoff_note(q, payload: dict) -> str:
 
 def main() -> int:
     import qa_check as q                          # noqa: E402
-    if not (q.QA / "LESSONS.md").is_file():
+    if not q.QA.is_dir():
         return 0
     try:
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8-sig", errors="replace"))
     except ValueError:
         return 0
     text = unicodedata.normalize("NFC", str(payload.get("prompt") or "")).casefold()
-    hits = [p for p in PATTERNS if re.search(p, text)]
+    hits = [p for p in PATTERNS if re.search(p, text)] if (q.QA / "LESSONS.md").is_file() else []
     if hits:
         print("[qa-agent] Tin nhắn này có thể là người dùng sửa cách làm hoặc nhắc luật. Nếu đúng vậy: làm theo, và ngay "
               "trong lượt này thêm một dòng `qa/LESSONS.md` (Loại `cách làm`, Bài học mở đầu bằng **tiêu đề ngắn in đậm** rồi viết "

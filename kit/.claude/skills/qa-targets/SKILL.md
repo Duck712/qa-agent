@@ -55,10 +55,11 @@ Một sản phẩm thường có nhiều target (web + api + mobile) — mỗi t
 1. **Chỉ đứng trong vùng test**: tài khoản/tenant/thư mục/bucket test khai ở `QA.md`. Bản ghi/file tạo ra
    mang prefix `QA-<run-id>-`. Không ghi/sửa/xoá thứ không mang prefix — trên staging dùng chung, đó là
    dữ liệu của người khác. Thấy dữ liệu người thật → chụp bằng chứng (che dữ liệu cá nhân), dừng, báo S1.
-   **Quyết định an toàn riêng của dự án** nằm ở `qa/an-toan.json` (đối tượng × thao tác → được / hỏi / cấm). Dữ liệu mang
-   prefix của mình: theo mục này, không cần tra. Phải tra trước khi: thao tác ngoài vùng test (đụng dữ liệu có sẵn, gửi
-   ra ngoài, in / chạy thật, xử lý hàng loạt, không hoàn tác được); hoặc làm trên đối tượng có quy tắc tên riêng trong
-   file; hoặc thao tác trùng cụm từ của một quy tắc trong file (kể cả quy tắc `*`). Cách tra:
+   **Quyết định an toàn riêng của dự án** nằm ở `qa/an-toan.json` (đối tượng × thao tác → được / hỏi / cấm). **Luôn tra,
+   kể cả trên dữ liệu mang prefix**, khi: làm trên đối tượng có quy tắc tên riêng trong file, hoặc thao tác trùng cụm từ
+   của một quy tắc trong file (kể cả quy tắc `*`). Cũng tra trước thao tác ngoài vùng test (đụng dữ liệu có sẵn, gửi ra
+   ngoài, in / chạy thật, xử lý hàng loạt, không hoàn tác được). Ngoài các trường hợp đó, dữ liệu mang prefix của mình
+   làm theo mục này, không cần tra. Cách tra:
    `python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <cụm thao tác>` — tên đối tượng và cụm thao tác đúng như
    trong file, bỏ mã / giá trị cụ thể; **chỉ exit 0 mới làm**, mã khác (kể cả lỗi lệnh) là không.
 2. **Dữ liệu tạo/dọn qua đường chính thức** (UI/API/lệnh của sản phẩm). Không chạm thẳng DB production.

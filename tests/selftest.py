@@ -130,6 +130,16 @@ def main() -> int:
     check("dữ liệu của QA" in (proj / "qa/QA.md").read_text(), "--update không ghi đè dữ liệu qa/")
     check("dòng dự án tự thêm" in edited.read_text() and "đã sửa tay" in r.stdout,
           "--update giữ file người dùng đã sửa tay và báo ra", r.stdout)
+    qa_new = (proj / "qa/QA.md").read_text()
+    (proj / "qa/QA.md").write_text("\n".join(l for l in qa_new.splitlines() if "Hồ sơ quy trình" not in l) + "\n")
+    (proj / "qa/an-toan.json").unlink()
+    r = run([sys.executable, str(REPO / "install.py"), str(proj), "--update"], tmp)
+    check(r.returncode == 0 and "chưa có dòng `- Hồ sơ quy trình:`" in (r.stdout or "") and (proj / "qa/an-toan.json").is_file(),
+          "--update dự án cũ: tạo an-toan.json, nhắc QA.md thiếu dòng mới", (r.stdout or "") + (r.stderr or ""))
+    rb = subprocess.run([sys.executable, "-I", str(REPO / "install.py"), str(proj), "--update"], cwd=tmp, capture_output=True)
+    check(rb.returncode == 0 and b"Traceback" not in rb.stderr,
+          "install.py chạy `python -I` (console không phải UTF-8) không crash vì chữ có dấu", rb.stderr.decode("utf-8", "replace")[-300:])
+    (proj / "qa/QA.md").write_text(qa_new)
     st2 = json.loads((proj / ".claude/settings.json").read_text())
     n_hooks = sum(1 for e in st2["hooks"]["PreToolUse"] for h in e["hooks"] if "guard_" in json.dumps(h))
     check(n_hooks == 2, "--update không nhân đôi hook", str(n_hooks))
@@ -959,6 +969,11 @@ def main() -> int:
     check("~200 nghìn" in hpt().stdout, "hook_prompt: bỏ dòng usage của subagent (isSidechain)", "")
     tlog.write_text(use(200000) + "\n" + json.dumps({"type": "user", "x": "y" * 400000}) + "\n")
     check("~200 nghìn" in hpt().stdout, "hook_prompt: dòng usage cách cuối log > 256 KB → nới cửa sổ đọc vẫn thấy", "")
+    tlog.write_text(use(200000) + "\n")
+    les_tmp = (vp / "qa/LESSONS.md").read_text()
+    (vp / "qa/LESSONS.md").unlink()
+    check("~200 nghìn" in hpt().stdout, "hook_prompt: dự án chưa có LESSONS.md vẫn được nhắc bàn giao", "")
+    (vp / "qa/LESSONS.md").write_text(les_tmp)
     (vp / "qa/QA.md").write_text(qa_txt)
     tlog.unlink()
     r = q("lessons", "--like", "Staging hết phiên sau 30 phút, đăng nhập lại trước mỗi nhóm")
@@ -1046,6 +1061,7 @@ def main() -> int:
     r = q("xem", str(ev))
     check("`a.png`" not in r.stdout and "`c.png`" not in r.stdout and "chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): 4" in r.stdout,
           "xem: dòng sổ cuối của mỗi file thắng (sai rồi đúng → thôi mở lại); `—` làm dấu ngăn được", r.stdout)
+    check(q("xem", str(ev), "--so").returncode == 2, "xem: `--so` thiếu đường dẫn → báo cách gọi (không lặng lẽ dùng sổ của người làm)", "")
     shutil.rmtree(ev)
     r = run([sys.executable, "-c", "import sys; sys.path.insert(0, '.claude/qa-scripts'); import qa_check as q; "
              "own = q.QA / 'evidence' / 'r-xem' / 'TC-X'; own.mkdir(parents=True); (own / '_xem.md').write_text('x'); "
@@ -1117,6 +1133,9 @@ def main() -> int:
     # an-toan: luật an toàn dạng máy đọc
     at = vp / "qa/an-toan.json"
     check(at.is_file() and json.loads(at.read_text(encoding="utf-8"))["quy_tac"], "cài mới có qa/an-toan.json mẫu", "")
+    check("an-toan.json" not in q("status").stdout, "an-toan.json mẫu của kit đúng dạng (status không báo)", "")
+    check(q("an-toan", "KH", "đo load trang").returncode != 11 and q("an-toan", "KH", "chạy load test").returncode == 11,
+          "an-toan mẫu: `load test` cấm, nhưng đo thời gian `load` trang không bị cấm nhầm", "")
     at_keep = at.read_text(encoding="utf-8")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "F8 nhận dữ liệu", "muc": "cấm", "nguon": "#12"},
@@ -1175,15 +1194,26 @@ def main() -> int:
           "an-toan: `xóa` (dấu kiểu mới) khớp quy tắc ghi `xoá`", "")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#1"},
-        {"doi_tuong": "F8, F9", "thao_tac": "in thử", "muc": "cấm", "nguon": "#2"},
-        {"doi_tuong": ["F7"], "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"},
-        {"doi_tuong": "F5 / F6", "thao_tac": "in thử", "muc": "cấm", "nguon": "#4"},
+        {"doi_tuong": ["F7", "F9"], "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"},
+        {"doi_tuong": ["Nhập / Xuất kho"], "thao_tac": "xoá", "muc": "cấm", "nguon": "#4"},
+        {"doi_tuong": "*", "thao_tac": "xoá", "muc": "được", "nguon": "#6"},
+        {"doi_tuong": "Prod", "thao_tac": "*", "muc": "cấm", "nguon": "#7"},
+        {"doi_tuong": "*", "thao_tac": "xem", "muc": "được", "nguon": "#8"},
         {"doi_tuong": "/api/orders", "thao_tac": "gọi thật", "muc": "cấm", "nguon": "#5"}]}, ensure_ascii=False), encoding="utf-8")
-    check(all(q("an-toan", o, "in thử").returncode == 11 for o in ("F9", "F7", "F6")) and q("an-toan", "F1", "in thử").returncode == 0,
-          "an-toan: `doi_tuong` nhiều tên (`,` · danh sách · ` / `) áp cho từng tên", "")
+    check(all(q("an-toan", o, "in thử").returncode == 11 for o in ("F9", "F7")) and q("an-toan", "F1", "in thử").returncode == 0,
+          "an-toan: `doi_tuong` danh sách áp cho từng tên", "")
+    r = q("an-toan", "F7", "in thử")
+    check("F7, F9 · in thử" in r.stdout, "an-toan: in danh sách tên gọn (không kiểu ['F7'])", r.stdout)
     check(q("an-toan", "/api/orders", "gọi thật").returncode == 11, "an-toan: endpoint `/api/orders` vẫn là một tên", "")
+    check(q("an-toan", "Nhập / Xuất kho", "xoá").returncode == 11, "an-toan: tên có ` / ` (viết trong danh sách) khớp nguyên tên → cấm", "")
+    check(q("an-toan", "Prod", "xem").returncode == 11 and q("an-toan", "Prod", "bất kỳ").returncode == 11,
+          "an-toan: `thao_tac: *` = mọi thao tác (Prod cấm hết, quy tắc * xem được không lọt)", "")
+    check(q("an-toan", "KH, Admin", "xem").returncode == 10, "an-toan: hỏi ghép nhiều tên đối tượng → hỏi", "")
     for bad in ({"doi_tuong": 8, "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "F8", "thao tac": "in thử", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "in thử", "muc": ["cấm"]}, "F8 cấm in"):
+                {"doi_tuong": "F8", "thao_tac": "in thử", "muc": ["cấm"]}, "F8 cấm in",
+                {"doi_tuong": "F8, F9", "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "F5 / F6", "thao_tac": "in thử", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "-", "muc": "cấm"}, {"doi_tuong": "/", "thao_tac": "in thử", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "in thử / xoá", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "in, xoá", "muc": "cấm"}):
         at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "in thử", "muc": "được"}, bad]}, ensure_ascii=False),
                       encoding="utf-8")
         r = q("an-toan", "F8", "in thử")
