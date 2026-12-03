@@ -985,6 +985,9 @@ def main() -> int:
     for g in ("mọi việc", "mọi công đoạn", "chung", "tất cả", "toàn dự án"):
         les.write_text(les_keep.rstrip("\n") + f"\n| 2026-09-11 | cách làm | **Bài chung {g}** — x | x | mới | {g} |\n")
         check(f"Bài chung {g}" in q("lessons", "--for", "báo cáo").stdout, f"lessons --for: phạm vi `{g}` là bài chung (luôn lấy)", "")
+    check("# bài học áp cho hoá đơn:" in q("lessons", "--for", "hoá đơn").stdout
+          and "# quyết định khớp hoá đơn:" in q("decisions", "--for", "hoá đơn").stdout,
+          "lessons / decisions --for: tiêu đề in đúng từ khoá người dùng gõ (không đổi kiểu dấu)", "")
     les.write_text(les_keep)
     # bugs --for: tra BUGS.md thay cho đọc cả file
     bugs_md = vp / "qa/BUGS.md"
@@ -1079,6 +1082,12 @@ def main() -> int:
     check(r.returncode == 0 and "lượt trả lời phiên chính: 2" in r.stdout and "[subagent]" in r.stdout,
           "tokens: thư mục có `[ ]` đọc được; dòng isSidechain tính vào subagent; usage lạ không làm crash", r.stdout + r.stderr)
     check("lượt trả lời phiên chính: 1" in q("tokens", str(lg2), "--since", "2026-01-15").stdout, "tokens --since: bỏ lượt trước ngày", "")
+    rd = lambda i, side=False: {"type": "assistant", "isSidechain": side, "message": {"id": i, "usage": {"input_tokens": 10},
+                                "content": [{"type": "tool_use", "id": "t" + i, "name": "Read", "input": {"file_path": "a.png"}}]}}
+    (lg2 / "p.jsonl").write_text("\n".join(json.dumps(x) for x in (rd("1"), rd("2", True))) + "\n")
+    r = q("tokens", str(lg2))
+    check("mở lại cùng ảnh trong cùng phiên: 0" in r.stdout and "mở lại cùng ảnh trong cùng phiên: 1" not in r.stdout,
+          "tokens: subagent mở lần đầu ảnh phiên chính đã mở → không tính là mở lại", r.stdout)
     shutil.rmtree(lg2)
     check(q("tokens", str(vp / "khong-co")).returncode == 1, "tokens: không có log → báo, exit 1", "")
     shutil.rmtree(lg)
@@ -1164,6 +1173,22 @@ def main() -> int:
     check(r.returncode == 10, "an-toan: thao tác gộp nhiều việc → mức chặt nhất (hỏi), không phải được", r.stdout)
     check(q("an-toan", "MAN-09", "xóa dữ liệu có sẵn").returncode == 10 and "#4" in q("an-toan", "MAN-09", "xóa dữ liệu có sẵn").stdout,
           "an-toan: `xóa` (dấu kiểu mới) khớp quy tắc ghi `xoá`", "")
+    at.write_text(json.dumps({"quy_tac": [
+        {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#1"},
+        {"doi_tuong": "F8, F9", "thao_tac": "in thử", "muc": "cấm", "nguon": "#2"},
+        {"doi_tuong": ["F7"], "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"},
+        {"doi_tuong": "F5 / F6", "thao_tac": "in thử", "muc": "cấm", "nguon": "#4"},
+        {"doi_tuong": "/api/orders", "thao_tac": "gọi thật", "muc": "cấm", "nguon": "#5"}]}, ensure_ascii=False), encoding="utf-8")
+    check(all(q("an-toan", o, "in thử").returncode == 11 for o in ("F9", "F7", "F6")) and q("an-toan", "F1", "in thử").returncode == 0,
+          "an-toan: `doi_tuong` nhiều tên (`,` · danh sách · ` / `) áp cho từng tên", "")
+    check(q("an-toan", "/api/orders", "gọi thật").returncode == 11, "an-toan: endpoint `/api/orders` vẫn là một tên", "")
+    for bad in ({"doi_tuong": 8, "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "F8", "thao tac": "in thử", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "in thử", "muc": ["cấm"]}, "F8 cấm in"):
+        at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "in thử", "muc": "được"}, bad]}, ensure_ascii=False),
+                      encoding="utf-8")
+        r = q("an-toan", "F8", "in thử")
+        check(r.returncode == 10 and "sai dạng" in r.stdout and "quy tắc 2 sai dạng" in q("status").stdout,
+              f"an-toan: quy tắc sai dạng {json.dumps(bad, ensure_ascii=False)[:40]} → mọi thao tác hỏi + status báo", r.stdout)
     at.write_text(json.dumps({"quy_tac": {"doi_tuong": "*"}}), encoding="utf-8")
     check("`quy_tac` phải là danh sách" in q("status").stdout, "status: `quy_tac` không phải danh sách → báo đúng", "")
     at.write_text("{hỏng", encoding="utf-8")

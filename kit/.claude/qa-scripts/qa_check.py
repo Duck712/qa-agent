@@ -1783,6 +1783,35 @@ TC_PROFILES = ("theo-tc", "kiem-lai-bug", "kham-pha")   # hồ sơ dùng quan đ
 SAFE_EXIT = {"được": 0, "hỏi": 10, "cấm": 11}
 
 
+def load_safe_rules() -> tuple[list[dict], str]:
+    """Đọc `qa/an-toan.json` → (quy tắc đã chuẩn, lỗi). Lỗi khác rỗng → `an-toan` trả `hỏi` cho MỌI thao tác (quy tắc cấm
+    ghi sai dạng mà bị bỏ qua thì quy tắc `*` được sẽ lọt), `status` báo. `doi_tuong`: chuỗi (nhiều tên ngăn bằng `,` `;` hoặc
+    ` / ` có khoảng trắng — endpoint `/api/x` vẫn là một tên) hoặc danh sách chuỗi."""
+    try:
+        data = json.loads(read(QA / "an-toan.json") or "{}")
+    except ValueError as e:
+        return [], f"không đọc được ({e})"
+    rules = data.get("quy_tac", []) if isinstance(data, dict) else None
+    if not isinstance(rules, list):
+        return [], "`quy_tac` phải là danh sách"
+    out, bad = [], []
+    for i, r in enumerate(rules, 1):
+        objs = r.get("doi_tuong") if isinstance(r, dict) else None
+        if isinstance(objs, str):
+            objs = re.split(r"\s*[,;]\s*|\s+/\s+", objs.strip())
+        ok = (isinstance(r, dict) and isinstance(objs, list) and objs and all(isinstance(x, str) and x.strip() for x in objs)
+              and isinstance(r.get("thao_tac"), str) and r["thao_tac"].strip()
+              and isinstance(r.get("muc"), str) and r["muc"].strip().lower() in SAFE_EXIT)
+        if not ok:
+            bad.append(i)
+            continue
+        out.append({**r, "_objs": [fold_key(x) for x in objs], "_act": fold_key(r["thao_tac"]), "_lvl": r["muc"].strip().lower()})
+    if bad:
+        return out, (f"quy tắc {', '.join(map(str, bad[:8]))} sai dạng (`doi_tuong` là chuỗi / danh sách tên, `thao_tac` là "
+                     "chuỗi, `muc` là được · hỏi · cấm)")
+    return out, ""
+
+
 def tone(s: str) -> str:
     """Chuẩn kiểu bỏ dấu cũ / mới (xoá ↔ xóa, uỷ ↔ ủy) để `an-toan` không lệch quy tắc chỉ vì cách gõ dấu."""
     s = unicodedata.normalize("NFC", s)
@@ -1915,17 +1944,9 @@ def size_warnings() -> list[str]:
     if prof and prof[0] not in PROFILES:
         out.append(f"QA.md `Hồ sơ quy trình: {prof[0]}` lạ — dùng một trong: {' · '.join(PROFILES)} (skill qa §2)")
     if (QA / "an-toan.json").is_file():
-        try:
-            rules = json.loads(read(QA / "an-toan.json") or "{}").get("quy_tac", [])
-            if not isinstance(rules, list):
-                raise ValueError("`quy_tac` phải là danh sách")
-            bad = [i + 1 for i, r in enumerate(rules) if not isinstance(r, dict) or not r.get("doi_tuong") or not r.get("thao_tac")
-                   or str(r.get("muc", "")).strip().lower() not in SAFE_EXIT]
-            if bad:
-                out.append(f"qa/an-toan.json quy tắc {', '.join(map(str, bad[:8]))} thiếu `doi_tuong` / `thao_tac` hoặc `muc` không phải "
-                           "được · hỏi · cấm — `an-toan` sẽ coi là phải hỏi")
-        except (ValueError, AttributeError) as e:
-            out.append(f"qa/an-toan.json không đọc được ({e}) — `an-toan` trả `hỏi` cho mọi thao tác tới khi sửa")
+        err = load_safe_rules()[1]
+        if err:
+            out.append(f"qa/an-toan.json {err} — `an-toan` trả `hỏi` cho mọi thao tác tới khi sửa")
     tmp = []
     for d, dirs, fs in os.walk(QA):                 # bỏ thư mục lớn / thư viện: status chạy mỗi phiên, phải nhanh
         dirs[:] = [x for x in dirs if x not in ("evidence", "node_modules", ".venv", "venv", ".git", "__pycache__")]
@@ -1977,7 +1998,7 @@ def cmd_lessons(args: list[str]) -> int:
         sel = [r for r in rows if not r["state"].startswith(LESSON_DONE)
                and (not kinds or fold_key(r["kind"]) in kinds)
                and (lesson_general(r["scope"]) or any(k and k in fold_key(r["scope"] + " " + r["text"]) for k in keys))]
-        print(f"# bài học áp cho {' '.join(keys) or '(chung)'}{' · loại ' + ', '.join(kinds) if kinds else ''}: {len(sel)} — dán vào prompt tester")
+        print(f"# bài học áp cho {' '.join(a for a in args if not a.startswith('--') and fold_key(a) in keys) or '(chung)'}{' · loại ' + ', '.join(kinds) if kinds else ''}: {len(sel)} — dán vào prompt tester")
         for r in sel:
             print(f"- [{r['kind']}] {r['text']} (nguồn: {plain(r['src']) or '—'})")
         return 0
@@ -2076,7 +2097,7 @@ def cmd_decisions(args: list[str]) -> int:
         later |= new
     show = [r for r in rows if num(r) in seen]
     n_later = sum(num(r) in later for r in show)
-    print(f"# quyết định khớp {' '.join(keys)}{' ' if keys and ids else ''}{' '.join(f'#{i}' for i in sorted(ids))}: "
+    print(f"# quyết định khớp {' '.join(a for a in args[cut + 1:] if not a.startswith('--'))}{' ' if keys and ids else ''}{' '.join(f'#{i}' for i in sorted(ids))}: "
           f"{len(show) - n_later}" + (f" + {n_later} dòng sau trỏ về (có thể thay quyết định cũ — đọc cả hai)" if n_later else ""))
     for r in show:
         print(f"- #{num(r)}{' (trỏ về dòng trước)' if num(r) in later else ''} {body(r)}")
@@ -2211,7 +2232,8 @@ def cmd_tokens(args: list[str]) -> int:
     turns, comp = [], 0
     for f in files:
         k = "subagent" if "subagents" in Path(f).parts else "chính"
-        cur, pend, seen, ids = {}, {}, {}, set()
+        cur, seen = {"chính": {}, "subagent": {}}, {"chính": {}, "subagent": {}}     # tách theo kk (dòng isSidechain)
+        pend, ids = {}, set()
         try:
             fh = open(f, encoding="utf-8", errors="replace")
         except OSError:
@@ -2226,7 +2248,7 @@ def cmd_tokens(args: list[str]) -> int:
                     continue
                 kk = "subagent" if o.get("isSidechain") else k
                 if o.get("type") == "system" and o.get("subtype") == "compact_boundary":
-                    cur.clear()
+                    cur[kk].clear()
                     comp += 1
                 m = o.get("message")
                 if not isinstance(m, dict):
@@ -2240,7 +2262,7 @@ def cmd_tokens(args: list[str]) -> int:
                     tot[kk][1] += toint(u.get("output_tokens"))
                     if kk == "chính" and c:
                         turns.append(c)
-                    for n, v in cur.items():
+                    for n, v in cur[kk].items():
                         part[kk][n] = part[kk].get(n, 0) + v
                 body = m.get("content")
                 if not isinstance(body, list):
@@ -2252,11 +2274,11 @@ def cmd_tokens(args: list[str]) -> int:
                         inp = b.get("input") if isinstance(b.get("input"), dict) else {}
                         pend[b.get("id")] = kind(str(b.get("name", "")), inp)
                         n = "Lệnh / nội dung agent viết vào tool"
-                        cur[n] = cur.get(n, 0) + len(json.dumps(inp, ensure_ascii=False)) / 2.5
+                        cur[kk][n] = cur[kk].get(n, 0) + len(json.dumps(inp, ensure_ascii=False)) / 2.5
                         fp = str(inp.get("file_path", "")) if b.get("name") == "Read" else ""
                         if fp.lower().endswith(IMG_EXT):
-                            seen[fp] = seen.get(fp, 0) + 1
-                            tot[kk][2] += seen[fp] > 1
+                            seen[kk][fp] = seen[kk].get(fp, 0) + 1
+                            tot[kk][2] += seen[kk][fp] > 1
                     elif b.get("type") == "tool_result":
                         n, cc, t = pend.get(b.get("tool_use_id"), "?"), b.get("content"), 0.0
                         for x in (cc if isinstance(cc, list) else [{"type": "text", "text": cc if isinstance(cc, str) else ""}]):
@@ -2264,7 +2286,7 @@ def cmd_tokens(args: list[str]) -> int:
                                 t, n = t + 1600, "Ảnh"
                             elif isinstance(x, dict):
                                 t += len(str(x.get("text", ""))) / 2.5
-                        cur[n] = cur.get(n, 0) + t
+                        cur[kk][n] = cur[kk].get(n, 0) + t
     turns.sort()
     print(f"Log: {len(files)} file ở {root}{' · từ ' + since if since else ''} · lượt trả lời phiên chính: {len(turns)} · lần nén: {comp}")
     if turns:
@@ -2284,7 +2306,7 @@ def cmd_an_toan(args: list[str]) -> int:
     dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ (nguyên từ) nằm trọn
     trong thao tác hỏi. Khớp nhiều quy tắc → mức chặt nhất, trừ quy tắc `*` bị quy tắc tên riêng cụ thể hơn (cụm từ chứa trọn
     cụm từ của nó) thay thế. Ra `được` chỉ khi MỌI từ của thao tác hỏi thuộc một chỗ khớp (đúng thứ tự)
-    của quy tắc `được` (từ thừa = việc chưa được cho phép → `hỏi`). Đối tượng `*` / rỗng → `hỏi`. Không có quy tắc / file hỏng → `hỏi`. Chỉ exit 0 mới được làm; mã khác = không được."""
+    của quy tắc `được` (từ thừa = việc chưa được cho phép → `hỏi`). Đối tượng `*` / rỗng → `hỏi`. Không có quy tắc / file hỏng / có quy tắc sai dạng → `hỏi`. Chỉ exit 0 mới được làm; mã khác = không được."""
     if len(args) < 2:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
         return 2
@@ -2292,11 +2314,9 @@ def cmd_an_toan(args: list[str]) -> int:
     if obj in ("", "*"):
         print("hỏi — phải nêu đúng tên đối tượng (không dùng `*` / để trống): tên riêng có thể có quy tắc cấm")
         return SAFE_EXIT["hỏi"]
-    path = QA / "an-toan.json"
-    try:
-        rules = json.loads(read(path) or "{}").get("quy_tac", [])
-    except (ValueError, AttributeError) as e:
-        print(f"hỏi — qa/an-toan.json không đọc được ({e}); hỏi người dùng")
+    rules, err = load_safe_rules()
+    if err:
+        print(f"hỏi — qa/an-toan.json {err}: mọi thao tác phải hỏi người dùng tới khi sửa file")
         return SAFE_EXIT["hỏi"]
     strict = {"được": 0, "hỏi": 1, "cấm": 2}
     # khớp theo nguyên từ, một chiều: cụm từ của quy tắc phải nằm trọn trong thao tác được hỏi — "in" không khớp "login",
@@ -2305,13 +2325,10 @@ def cmd_an_toan(args: list[str]) -> int:
         rw, aw = re.findall(r"\w+", rule), re.findall(r"\w+", asked)
         return bool(rw) and any(aw[k:k + len(rw)] == rw for k in range(len(aw) - len(rw) + 1))
     hits = []
-    for r in rules if isinstance(rules, list) else []:
-        if not isinstance(r, dict):
-            continue
-        o, a = fold_key(str(r.get("doi_tuong", ""))), fold_key(str(r.get("thao_tac", "")))
-        lvl = str(r.get("muc", "")).strip().lower()
-        if o in ("*", obj) and a and phrase_in(a, act):
-            hits.append((o != "*", strict.get(lvl, 1), lvl if lvl in strict else "hỏi", r, a))
+    for r in rules:
+        named, a, lvl = obj in r["_objs"], r["_act"], r["_lvl"]
+        if (named or "*" in r["_objs"]) and a and phrase_in(a, act):
+            hits.append((named, strict[lvl], lvl, r, a))
     if not hits:
         print(f"hỏi — chưa có quy tắc cho `{args[0]}` · `{' '.join(args[1:])}` trong qa/an-toan.json: hỏi người dùng, ghi DECISIONS, "
               "rồi thêm quy tắc")

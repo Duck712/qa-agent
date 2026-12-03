@@ -437,11 +437,12 @@ kit/
 │   │   ├── qa-testcase-design/  chọn kỹ thuật, mật độ theo rủi ro, khuôn TC + ky-thuat/ (9 file kỹ thuật + review-tc)
 │   │   ├── qa-evidence/         bằng chứng theo loại test × loại target, chống test giả
 │   │   └── qa-knowledge/        checklist + bug-patterns + phân tích/review tài liệu + mẹo nghề (kho chung)
-│   ├── qa-scripts/         qa_check.py (status · vp · tc · src · trace · select · new-run · run · release · export · import · lessons)
+│   ├── qa-scripts/         qa_check.py (status · vp · tc · src · trace · select · new-run · run · release · export · import · lessons
+│   │                       · decisions · bugs · xem · tokens · an-toan)
 │   │                       · pairwise.py · gen_matrix_tc.py · 4 hook (guard_evidence · guard_readonly · hook_session · hook_prompt)
 │   └── settings.qa.json    phần gộp vào settings.json của dự án
 ├── .mcp.qa.json            Playwright MCP + mobile-mcp, version khoá cứng
-└── qa/                     workspace mẫu: QA.md · ANALYSIS · viewpoints/ · SCOPE · testcases/ · runs/ · BUGS · DECISIONS · LESSONS
+└── qa/                     workspace mẫu: QA.md · ANALYSIS · viewpoints/ · SCOPE · testcases/ · runs/ · BUGS · DECISIONS · LESSONS · an-toan.json
 ```
 
 `qa_check.py` chỉ **báo** (không chặn): TC thiếu trường, REQ thiếu ca normal/abnormal, kỳ vọng mơ hồ, PASS không có
@@ -450,8 +451,11 @@ Hai hook nhẹ chặn thật: `guard_evidence` (ảnh/video phải nằm trong `
 đường dẫn khai ở `qa/QA.md §Nguồn chỉ đọc`). Hai hook nhắc (không chặn): `hook_session` (đầu phiên nạp luật + bài học +
 câu hỏi chờ; dự án có `QA.md §Quy trình bắt buộc` → nạp toàn văn quy trình đó, bài học chỉ hiện tiêu đề, toàn văn lấy
 bằng `qa_check.py lessons --for <công đoạn>`; đầu ra giữ dưới trần 10.000 ký tự của Claude Code — không vừa thì hiện danh
-mục phạm vi bài học thay cho tiêu đề) và `hook_prompt` (người dùng sửa lưng → nhắc ghi `LESSONS.md`).
-Quyết định đã chốt tra bằng `qa_check.py decisions --for <từ khoá>` (kèm các dòng sau trỏ về), không đọc cả `DECISIONS.md`.
+mục phạm vi bài học thay cho tiêu đề) và `hook_prompt` (người dùng sửa lưng → nhắc ghi `LESSONS.md`; ngữ cảnh phiên vượt `QA.md` `Ngưỡng bàn giao (token)` →
+nhắc bàn giao rồi `/clear`).
+Quyết định đã chốt tra bằng `qa_check.py decisions --for <từ khoá>` (kèm các dòng sau trỏ về), không đọc cả `DECISIONS.md`;
+bug tra bằng `bugs --for <từ khoá>`. `xem` liệt kê file bằng chứng cần mở ở vòng soát sau (mới / đổi / sổ ghi sai / mất),
+`tokens` đo ngữ cảnh từ log phiên, `an-toan` tra luật an toàn dạng máy đọc trong `qa/an-toan.json` (exit 0 mới được làm).
 `qa_check.py` cũng báo: REQ/quan điểm thiếu nguồn hoặc trích dẫn không có trong file nguồn, quan điểm ngoài đặc tả chưa
 được duyệt, TC trỏ quan điểm chưa duyệt (run tự bỏ TC đó).
 

@@ -27,8 +27,8 @@ người làm; có kèm thì bỏ qua. Luật / bộ giá trị ra đời sau ng
    - Lý do người làm ghi để cho qua một dòng máy soát báo: mỗi lý do phải có căn cứ; qua loa → lệch.
    - Không lộ thông tin nội bộ trong file gửi khách.
 4. **Mở TỪNG bằng chứng**, không bốc mẫu; ghi số đã mở / tổng. Vòng 1: `qa_check.py xem <thư mục> --so <sổ riêng của bạn ở thư mục
-   tạm>` để có hash, mở xong mỗi file bằng chứng ghi 1 dòng vào sổ đó (không đọc sổ `_xem*` của người làm). Vòng 2 trở đi (prompt nêu vòng + sổ): `qa_check.py xem <thư mục> --so <sổ>`, mở file nó liệt kê (mới / đã đổi /
-   ca sai) cộng file có mô tả vừa đổi; file khác giữ nhận xét cũ; soát phần đã sửa + phần liên quan (`deliverable-review.md` §4). Đúng: khớp mô tả, đúng bên / môi trường, đúng dữ liệu. Đủ: thấy được
+   tạm>` để có hash, mở xong mỗi file bằng chứng ghi 1 dòng vào sổ đó (không đọc sổ `_xem*` của người làm). Vòng 2 trở đi (prompt nêu vòng + sổ): `qa_check.py xem <thư mục> --so <sổ>`, mở / kiểm mọi file nó liệt kê và file có
+   mô tả vừa đổi (`qa-evidence` §6); file khác giữ nhận xét cũ; soát phần đã sửa + phần liên quan (`deliverable-review.md` §4). Đúng: khớp mô tả, đúng bên / môi trường, đúng dữ liệu. Đủ: thấy được
    kết quả nêu trong mô tả. Hai bên có khác mà mô tả ghi như giống nhau → lệch. Run ghi mức `nhanh` → áp phần mức nhanh
    ở `deliverable-review.md` §1.
 5. Mục lỗi: `qa/BUGS.md` có khối tương ứng đủ phần soát trước khi báo (lệnh `/qa-bug`); lỗi chỉ ở ca abnormal mà tính lỗi → lệch.
