@@ -40,12 +40,17 @@ def context_tokens(path: str) -> int:
             f.seek(max(0, size - window))
             lines = f.read().decode("utf-8", errors="replace").splitlines()
             for line in reversed(lines):
+                if '"compact_boundary"' in line:
+                    return 0                                 # vừa nén: usage phía trước đã hết hiệu lực
                 if '"usage"' not in line:
                     continue
                 try:
-                    msg = json.loads(line).get("message") or {}
+                    o = json.loads(line)
                 except ValueError:
                     continue
+                if not isinstance(o, dict) or o.get("isSidechain"):
+                    continue
+                msg = o.get("message") or {}
                 u = msg.get("usage") if isinstance(msg, dict) else None
                 if not isinstance(u, dict):
                     continue
@@ -59,8 +64,11 @@ def context_tokens(path: str) -> int:
 
 def handoff_note(q, payload: dict) -> str:
     raw = q.field(q.read(q.QA / "QA.md"), HANDOFF_KEY)
-    digits = re.sub(r"[ .,_]", "", raw)
-    limit = int(digits) if digits.isdigit() else HANDOFF_DEFAULT
+    m = re.match(r"\s*(\d(?:[\d.,_ ]*\d)?)\s*(k|nghìn)?", raw, re.I)   # "300.000" · "200k" · "0 (tắt)"
+    if m:
+        limit = int(re.sub(r"\D", "", m.group(1))) * (1000 if m.group(2) else 1)
+    else:
+        limit = HANDOFF_DEFAULT
     if limit <= 0:
         return ""
     n = context_tokens(str(payload.get("transcript_path") or ""))

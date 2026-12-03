@@ -5,7 +5,7 @@
 ## Quy trình
 <!-- Đội đang làm theo quy trình nào và QA ghép việc ra sao (skill qa §3). Phiên sau đọc để biết việc tiếp theo. -->
 - Quy trình: 
-- Hồ sơ quy trình: theo-tc <!-- theo-tc · checklist-khach · so-sanh · kiem-lai-bug · kham-pha — skill qa §3; `status` đọc để không báo thiếu TC / run khi dự án không dùng -->
+- Hồ sơ quy trình: theo-tc <!-- theo-tc · checklist-khach · so-sanh · kiem-lai-bug · kham-pha — skill qa §2; `status` đọc để không báo thiếu TC / run khi dự án không dùng -->
 - Mã ticket ngoài: <!-- vd Jira KAI-123, GitHub #45 — ghi vào trường Ticket: của TC/bug -->
 - Việc tiếp theo: 
 - Đơn vị việc & xong khi: <!-- vd "một màn: chạy đủ ca normal + abnormal, file kiểm sạch, review độc lập xong, đã bàn giao" — skill qa §1 luật 13 -->

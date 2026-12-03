@@ -1779,9 +1779,18 @@ HOOK_BUDGET = 9600         # ký tự — trần đầu ra hook_session: Claude 
                             # vào phiên (phần sau nằm trong file, agent không tự đọc) → hook tự xếp cho vừa
 LESSON_TITLE_MAX = 160      # tiêu đề bài học hook hiện khi dự án đã có quy trình bắt buộc
 LESSON_LONG = 600           # bài dài hơn mà không mở đầu bằng **tiêu đề** → nhắc thêm tiêu đề
-PROFILES = ("theo-tc", "checklist-khach", "so-sanh", "kiem-lai-bug", "kham-pha")   # QA.md `Hồ sơ quy trình:` (skill qa §3)
+PROFILES = ("theo-tc", "checklist-khach", "so-sanh", "kiem-lai-bug", "kham-pha")   # QA.md `Hồ sơ quy trình:` (skill qa §2)
 TC_PROFILES = ("theo-tc", "kiem-lai-bug", "kham-pha")   # hồ sơ dùng quan điểm / TC / run của kit
 SAFE_EXIT = {"được": 0, "hỏi": 10, "cấm": 11}
+
+
+def tone(s: str) -> str:
+    """Chuẩn kiểu bỏ dấu cũ / mới (xoá ↔ xóa, uỷ ↔ ủy) để `an-toan` không lệch quy tắc chỉ vì cách gõ dấu."""
+    s = unicodedata.normalize("NFC", s)
+    for a, b in (("oà", "òa"), ("oá", "óa"), ("oả", "ỏa"), ("oã", "õa"), ("oạ", "ọa"), ("oè", "òe"), ("oé", "óe"),
+                 ("oẻ", "ỏe"), ("oẽ", "õe"), ("oẹ", "ọe"), ("uỳ", "ùy"), ("uý", "úy"), ("uỷ", "ủy"), ("uỹ", "ũy"), ("uỵ", "ụy")):
+        s = s.replace(a, b)
+    return s
 LAYER_MAX = 1               # một bước quy trình / bài học có nhiều hơn số câu 「Cập nhật <ngày>」 này → nhắc viết lại 1 câu hiện hành
 LAYER_RE = re.compile(r"Cập nhật \d{4}-\d{2}-\d{2}")
 LESSON_TOO_LONG = 1500      # bài dài hơn → thường đã gộp nhiều lần thành sổ luật: luật chuyển vào quy trình, bài giữ việc cần làm
@@ -1904,7 +1913,7 @@ def size_warnings() -> list[str]:
                    "thành 1 câu hiện hành (skill qa §1 luật 11), lịch sử để DECISIONS")
     prof = field(read(QA / "QA.md"), "Hồ sơ quy trình").split()[:1]
     if prof and prof[0] not in PROFILES:
-        out.append(f"QA.md `Hồ sơ quy trình: {prof[0]}` lạ — dùng một trong: {' · '.join(PROFILES)} (skill qa §3)")
+        out.append(f"QA.md `Hồ sơ quy trình: {prof[0]}` lạ — dùng một trong: {' · '.join(PROFILES)} (skill qa §2)")
     if (QA / "an-toan.json").is_file():
         try:
             rules = json.loads(read(QA / "an-toan.json") or "{}").get("quy_tac", [])
@@ -2074,8 +2083,9 @@ def cmd_bugs(args: list[str]) -> int:
     if not path.is_file():
         print("chưa có qa/BUGS.md", file=sys.stderr)
         return 1
-    bugs = [b for b in re.split(r"(?m)^(?=##\s+BUG-\d+)", read(path))
-            if re.match(r"##\s+BUG-\d+", b) and "<" not in b.splitlines()[0].split("—", 1)[-1][:3]]
+    text = re.sub(r"<!--.*?-->", "", read(path), flags=re.S)
+    bugs = [b for b in re.split(r"(?m)^(?=##\s+BUG-\d+)", text)
+            if re.match(r"##\s+BUG-\d+", b) and not re.search(r"[—-]\s*<[^<>]*>\s*$", b.splitlines()[0])]
     num = lambda b: int(re.match(r"##\s+BUG-(\d+)", b).group(1))
 
     def head(b: str) -> str:
@@ -2086,8 +2096,10 @@ def cmd_bugs(args: list[str]) -> int:
     ids = {int(re.sub(r"\D", "", a)) for a in args[:cut] if re.fullmatch(r"(?i)(?:BUG-)?\d+", a)}
     keys = [fold_key(k) for k in args[cut + 1:] if not k.startswith("--")]
     if not ids and not keys:
-        print(f"Bug: {len(bugs)} — tra: `bugs --for <từ khoá…>` · `bugs 12 15` · thêm `--full` để in cả khối")
-        for b in bugs[-10:]:
+        opened = {k for k, v in load_bugs().items() if v["open"]}
+        op = [b for b in bugs if re.match(r"##\s+(BUG-\d+)", b).group(1) in opened]
+        print(f"Bug: {len(bugs)} · đang mở: {len(op)} — tra: `bugs --for <từ khoá…>` · `bugs 12 15` · thêm `--full` để in cả khối")
+        for b in op:
             print(f"  - {head(b)[:160]}")
         return 0
     hit = [b for b in bugs if num(b) in ids or (keys and all(k in fold_key(b) for k in keys))]
@@ -2102,34 +2114,51 @@ IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
 
 
 def cmd_xem(args: list[str]) -> int:
-    """Ảnh nào cần mở ở vòng soát này: so hash ảnh trong <thư mục> với sổ xem ảnh, chỉ liệt kê ảnh MỚI / ĐÃ ĐỔI.
+    """File bằng chứng nào cần mở ở vòng soát này: so hash mọi file trong <thư mục> (trừ sổ `_xem*`) với sổ xem, liệt kê
+    file MỚI / ĐÃ ĐỔI, và file sổ ghi `sai` (ca lỗi — luôn mở lại).
     Hash chỉ để biết "ảnh chưa đổi từ lần xem trước" — KHÔNG dùng để kết luận đạt / lỗi (skill qa-evidence §6)."""
     if not args or args[0].startswith("--"):
-        print("cách gọi: xem <thư mục ảnh> [--so <sổ xem ảnh>]", file=sys.stderr)
+        print("cách gọi: xem <thư mục bằng chứng> [--so <sổ xem>]", file=sys.stderr)
         return 2
     root = Path(args[0])
     if not root.is_dir():
         print(f"không có thư mục {root}", file=sys.stderr)
         return 1
     so = Path(args[args.index("--so") + 1]) if "--so" in args and args.index("--so") + 1 < len(args) else root / "_xem.md"
-    known = {m.group(1): m.group(2) for line in read(so).splitlines()
-             for m in [re.search(r"`([^`]+)`\s*·\s*([0-9a-f]{10})\b", line)] if m}
-    new, changed, same = [], [], 0
-    imgs = sorted(x for x in root.rglob("*") if x.suffix.lower() in IMG_EXT)
-    for x in imgs:
-        rel, h = x.relative_to(root).as_posix(), hashlib.sha1(x.read_bytes()).hexdigest()[:10]
+    known, bad = {}, set()
+    for line in read(so).splitlines():
+        m = re.search(r"`([^`]+)`\s*·\s*([0-9a-f]{10})\b(.*)", line)
+        if m:
+            known[m.group(1)] = m.group(2)
+            if re.match(r"\s*·\s*sai\b", m.group(3)):
+                bad.add(m.group(1))
+    new, changed, wrong, same, locked = [], [], [], 0, []
+    evs = sorted(x for x in root.rglob("*") if x.is_file() and not x.name.startswith(XEM_PREFIX) and x.resolve() != so.resolve())
+    for x in evs:
+        rel = x.relative_to(root).as_posix()
+        try:
+            h = hashlib.sha1(x.read_bytes()).hexdigest()[:10]
+        except OSError:
+            locked.append(rel)
+            continue
         if rel not in known:
             new.append((rel, h))
         elif known[rel] != h:
             changed.append((rel, h))
+        elif rel in bad:
+            wrong.append((rel, h))
         else:
             same += 1
-    print(f"# {len(imgs)} ảnh · chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): {same} · mới: {len(new)} · đã đổi: {len(changed)} — sổ: {so}")
-    for tag, lst in (("MỚI", new), ("ĐỔI", changed)):
+    print(f"# {len(evs)} file bằng chứng · chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): {same} · mới: {len(new)} · "
+          f"đã đổi: {len(changed)} · ca sai (mở lại): {len(wrong)} — sổ: {so}")
+    for tag, lst in (("MỚI", new), ("ĐỔI", changed), ("SAI", wrong)):
         for rel, h in lst:
             print(f"- {tag} `{rel}` · {h}")
-    if new or changed:
-        print("Mở đúng các ảnh trên; xem xong ghi / sửa 1 dòng mỗi ảnh vào sổ: - `<ảnh>` · <hash> · đúng|sai · <lý do ngắn>")
+    for rel in locked:
+        print(f"- KHÔNG ĐỌC ĐƯỢC `{rel}` (đang bị khoá?) — mở tay")
+    if new or changed or wrong or locked:
+        print("Mở đúng các file trên (kèm file có mô tả vừa đổi); xem xong ghi / sửa 1 dòng mỗi file vào sổ: "
+              "- `<file>` · <hash> · đúng|sai · <lý do ngắn>")
     return 0
 
 
@@ -2158,7 +2187,7 @@ def cmd_tokens(args: list[str]) -> int:
     turns, comp = [], 0
     for f in files:
         k = "subagent" if "subagents" in Path(f).parts else "chính"
-        cur, pend, seen = {}, {}, {}
+        cur, pend, seen, ids = {}, {}, {}, set()
         try:
             fh = open(f, encoding="utf-8", errors="replace")
         except OSError:
@@ -2178,7 +2207,9 @@ def cmd_tokens(args: list[str]) -> int:
                 if not isinstance(m, dict):
                     continue
                 u = m.get("usage")
-                if o.get("type") == "assistant" and isinstance(u, dict):
+                mid = m.get("id") or o.get("requestId")
+                if o.get("type") == "assistant" and isinstance(u, dict) and not (mid and mid in ids):
+                    ids.add(mid)
                     c = sum(int(u.get(x) or 0) for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
                     tot[k][0] += c
                     tot[k][1] += int(u.get("output_tokens") or 0)
@@ -2217,7 +2248,7 @@ def cmd_tokens(args: list[str]) -> int:
     for k, (ctx, out, again) in tot.items():
         if not ctx:
             continue
-        print(f"[{k}] ngữ cảnh đã xử lý {ctx / 1e6:,.0f} triệu token · viết ra {out / 1e6:,.1f} triệu · mở lại cùng ảnh trong cùng phiên: {again:,}")
+        print(f"[{k}] ngữ cảnh đã xử lý {ctx / 1e6:,.1f} triệu token · viết ra {out / 1e6:,.2f} triệu · mở lại cùng ảnh trong cùng phiên: {again:,}")
         for n, v in sorted(part[k].items(), key=lambda x: -x[1])[:6]:
             print(f"    {n:40s} {100 * v / ctx:5.1f}%")
     return 0
@@ -2226,11 +2257,12 @@ def cmd_tokens(args: list[str]) -> int:
 def cmd_an_toan(args: list[str]) -> int:
     """Tra `qa/an-toan.json` cho công cụ / subagent trước bước ghi / gửi / in / chạy thật — luật an toàn dạng máy đọc, không
     dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ (nguyên từ) nằm trọn
-    trong thao tác hỏi. Đúng tên thắng `*`; cùng độ cụ thể → mức chặt hơn thắng. Không có quy tắc / file hỏng → `hỏi`."""
+    trong thao tác hỏi. Khớp nhiều quy tắc → mức chặt nhất, trừ quy tắc `*` bị quy tắc tên riêng cụ thể hơn (cụm từ chứa trọn
+    cụm từ của nó) thay thế. Không có quy tắc / file hỏng → `hỏi`. Chỉ exit 0 mới được làm; mọi mã khác coi là không được."""
     if len(args) < 2:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
         return 2
-    obj, act = fold_key(args[0]), fold_key(" ".join(args[1:]))
+    obj, act = tone(fold_key(args[0])), fold_key(" ".join(args[1:]))
     path = QA / "an-toan.json"
     try:
         rules = json.loads(read(path) or "{}").get("quy_tac", [])
@@ -2241,21 +2273,25 @@ def cmd_an_toan(args: list[str]) -> int:
     # khớp theo nguyên từ, một chiều: cụm từ của quy tắc phải nằm trọn trong thao tác được hỏi — "in" không khớp "login",
     # hỏi mơ hồ ("F8") không nhận mức của quy tắc cụ thể hơn ("F8 nhận dữ liệu") → không có quy tắc → hỏi
     def phrase_in(rule: str, asked: str) -> bool:
-        rw, aw = re.findall(r"\w+", rule), re.findall(r"\w+", asked)
+        rw, aw = re.findall(r"\w+", tone(rule)), re.findall(r"\w+", tone(asked))
         return bool(rw) and any(aw[k:k + len(rw)] == rw for k in range(len(aw) - len(rw) + 1))
     hits = []
     for r in rules if isinstance(rules, list) else []:
         if not isinstance(r, dict):
             continue
-        o, a = fold_key(str(r.get("doi_tuong", ""))), fold_key(str(r.get("thao_tac", "")))
+        o, a = tone(fold_key(str(r.get("doi_tuong", "")))), fold_key(str(r.get("thao_tac", "")))
         lvl = str(r.get("muc", "")).strip().lower()
         if o in ("*", obj) and a and phrase_in(a, act):
-            hits.append((o != "*", strict.get(lvl, 1), lvl if lvl in strict else "hỏi", r))
+            hits.append((o != "*", strict.get(lvl, 1), lvl if lvl in strict else "hỏi", r, a))
     if not hits:
         print(f"hỏi — chưa có quy tắc cho `{args[0]}` · `{' '.join(args[1:])}` trong qa/an-toan.json: hỏi người dùng, ghi DECISIONS, "
               "rồi thêm quy tắc")
         return SAFE_EXIT["hỏi"]
-    _, _, lvl, r = max(hits, key=lambda h: (h[0], h[1]))
+    named = [h for h in hits if h[0]]
+    # quy tắc `*` bị quy tắc tên riêng thay thế chỉ khi cụm từ của quy tắc riêng chứa trọn cụm từ của nó (cụ thể hơn);
+    # còn lại lấy mức CHẶT NHẤT — thao tác gộp nhiều việc ("đọc rồi xoá …") hay quy tắc riêng cụm từ rộng không mở được điều cấm
+    live = named + [h for h in hits if not h[0] and not any(phrase_in(h[4], n[4]) for n in named)]
+    _, _, lvl, r, _ = max(live, key=lambda h: (h[1], h[0]))
     print(f"{lvl} — {r.get('doi_tuong')} · {r.get('thao_tac')} (nguồn: {r.get('nguon') or '?'})"
           + (f" · {r['ghi_chu']}" if r.get("ghi_chu") else ""))
     return SAFE_EXIT[lvl]
@@ -2286,7 +2322,7 @@ def cmd_status() -> int:
     prof = (field(qa_md, "Hồ sơ quy trình").split() or ["theo-tc"])[0]
     if prof not in TC_PROFILES and prof in PROFILES:
         print(f"Hồ sơ {prof}: tiến độ theo file / checklist của đội — không dùng quan điểm / TC / run của kit "
-              f"({'qa-knowledge/checklists/so-sanh-truoc-sau.md' if prof == 'so-sanh' else 'skill qa §3'})")
+              f"({'qa-knowledge/checklists/so-sanh-truoc-sau.md' if prof == 'so-sanh' else 'skill qa §2'})")
     else:
         vps, _ = load_vps()
         if vps:

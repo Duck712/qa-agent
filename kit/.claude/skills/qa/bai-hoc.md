@@ -35,7 +35,8 @@ Hai tầng, để kinh nghiệm không mất khi hết phiên:
   hiện lần thứ 2 → luật viết bằng chữ chưa đủ giữ. Ngoài việc ghi / gộp bài học, **đề xuất một phép kiểm bằng máy** chặn
   được lỗi đó: lệnh kiểm file của dự án, `qa_check`, hook, hoặc điều kiện kiểm trong công cụ chạy test. Đề xuất nêu: lỗi
   nào, kiểm ở đâu, chạy lúc nào, ảnh hưởng chất lượng; người dùng duyệt mới viết. Viết xong → trạng thái bài
-  `đã áp (máy chặn: <lệnh>)`, chạy thử trên file / lần chạy cũ đã mắc lỗi để chắc máy bắt được. Lỗi cần phán đoán, máy
+  `đã áp (máy chặn: <lệnh>)` **chỉ khi phép kiểm tự chạy** (hook, bước bắt buộc trong quy trình, công cụ chạy test tự gọi);
+  lệnh phải nhớ gọi tay → `đã áp (lệnh kiểm: <lệnh>)` (vẫn nạp đầu phiên để nhớ gọi). Chạy thử trên file / lần chạy cũ đã mắc lỗi để chắc máy bắt được. Lỗi cần phán đoán, máy
   không chặn được → ghi rõ `máy không chặn được` và đưa vào danh sách tự soát trước review (`deliverable-review.md`).
   (bài học từ dự án: luật đã có máy chặn thì không tái phạm; luật chỉ bằng chữ bị nhắc lại nhiều lần)
 - **Bug lọt vì thiếu quan điểm**: bug tìm được mà không quan điểm nào phủ → dòng loại `lỗ quan điểm` + đề xuất quan

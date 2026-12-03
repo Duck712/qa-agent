@@ -60,10 +60,11 @@
 - Thiếu một mục ở §1 hoặc §2 → chưa được báo việc đó là xong.
 
 ## 4. Review độc lập nhiều vòng
+Áp cho vòng review **độc lập** (subagent); người làm tự soát sau mỗi lần sửa vẫn theo skill qa luật 10.
 - Trước vòng 1: tự soát theo danh sách lỗi hay gặp (bài học `máy không chặn được`, lệch của các đơn vị trước — `lessons --for
   "review file test"`); chụp có khoanh ngay từ đầu để khỏi chụp lại.
 - Vòng sau chỉ soát **phần đã sửa** + phần liên quan; soát lại toàn bộ khi sửa ≥ 5 lệch **hoặc** sửa đụng số đếm / tổng /
   phần dùng chung. Bằng chứng: chỉ mở ảnh mới / đã đổi (`qa-evidence` §6).
-- Từ vòng 2 chỉ còn lệch chữ / ảnh → sửa xong là đóng, không chạy thêm vòng.
+- Từ vòng 2 chỉ còn lệch chữ / ảnh → sửa xong là đóng, không chạy thêm vòng; ảnh chụp lại người làm vẫn mở xem trước khi đóng.
 - Lệch không sửa (không đồng ý) → bảng「Lệch chưa sửa」 kèm lý do, đưa người dùng duyệt.
-- Chạy chế độ nhanh vẫn review; prompt vòng sau nêu số vòng, danh sách đã sửa, sổ xem ảnh riêng của reviewer. (bài học từ dự án)
+- Mức chạy `nhanh` (skill qa luật 10) vẫn review; prompt vòng sau nêu số vòng, danh sách đã sửa, sổ xem ảnh riêng của reviewer. (bài học từ dự án)

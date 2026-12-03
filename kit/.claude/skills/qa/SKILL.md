@@ -77,7 +77,8 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    `QA-<run-id>-`, không bắn thông báo tới người thật, không tiêu tiền thật, không chạm thẳng DB
    production, không load/stress trừ khi SCOPE khai môi trường riêng.
    Quyết định an toàn của dự án (đối tượng × thao tác → được / hỏi / cấm) ghi thêm vào `qa/an-toan.json` để công cụ và
-   subagent tra bằng máy (`qa_check.py an-toan <đối tượng> <thao tác>`), không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn.
+   subagent tra bằng máy (`qa_check.py an-toan <đối tượng> <thao tác>`; **chỉ exit 0 mới được làm**, mọi mã khác — kể cả lỗi
+   lệnh — là không được), không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn.
 8. **Tiếng Việt có dấu**, giữ tiếng Anh cho ID (`REQ-`, `TC-`, `BUG-`), API path, lệnh, tên file. Đó là ngôn ngữ của
    file trong `qa/` (qa_check đọc tên trường tiếng Việt). **Bàn giao** bằng ngôn ngữ khác (`QA.md` dòng `Ngôn ngữ bàn
    giao:` — en/ja) → `qa_check.py export` xuất tiêu đề cột theo ngôn ngữ đó; nội dung (TC, quan điểm, bug, REPORT) chỉ dịch
@@ -95,8 +96,10 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    đúng / đủ / rõ đạt-lỗi, trình bày, quét ngang các file cùng loại) rồi mới báo, báo kèm kết quả review. Thiếu một
    bước → chưa được báo xong. Tóm tắt / bàn giao quy trình cũng phải nêu đủ hai bước này.
    **Mức chạy** mặc định `đủ`. `nhanh` chỉ khi người dùng nói rõ cho lượt đó (ghi DECISIONS) và kết quả ghi rõ là mức nhanh:
-   được bớt bộ abnormal mở rộng (ký tự lạ, tổ hợp) và ảnh chỉ còn ca tiêu biểu; **không bớt** (trừ phần người dùng nói rõ): ca normal (đúng, biên,
-   sai thường, trống), ít nhất 1 ca abnormal mỗi item, mọi nút / phím, thao tác ghi đủ, review (chế độ nhanh).
+   được bớt bộ abnormal mở rộng (ký tự lạ, tổ hợp) và ảnh chỉ chụp ca tiêu biểu — ca không chụp vẫn phải có bằng chứng
+   loại khác (log / response / số đo, luật 5); **không bớt** (trừ phần người dùng nói rõ): ca normal (đúng, biên, sai thường,
+   trống), ít nhất 1 ca abnormal mỗi item, mọi nút / phím, thao tác ghi đủ, review (vẫn soát toàn bộ file giao + mọi
+   bằng chứng đã có, chỉ không đòi thêm ảnh cho ca không chụp).
 11. **Người dùng đổi một luật → sửa ở mọi chỗ còn nói luật cũ**: tìm trong `QA.md`, file quy trình của công đoạn,
    `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật <ngày>: …」, ghi DECISIONS,
    báo người dùng đã sửa ở đâu. Luật cũ còn sót trong bài học vẫn được đọc mỗi phiên → agent làm theo luật sai.
@@ -111,18 +114,20 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 13. **Xong là dừng.** Mỗi đơn vị việc (một màn, một nhóm TC, một file, một bug) có **điều kiện xong** ghi ở `QA.md`
    dòng `Đơn vị việc & xong khi:` (chưa có → đề xuất theo việc đang làm, hỏi người dùng **một lần**). Đạt → báo theo
    luật 14 rồi dừng hoặc sang đơn vị tiếp đã được giao. Không tự lan sang việc chưa được nhờ (cập nhật file tổng hợp /
-   kế hoạch / bàn giao, dọn dữ liệu, sửa công cụ ngoài phạm vi) — thấy cần thì đề xuất trong báo cáo. (bài học từ dự án)
+   kế hoạch / bàn giao, dọn dữ liệu, sửa công cụ ngoài phạm vi) — thấy cần thì đề xuất trong báo cáo. Phần của chính
+   đơn vị việc, không tính là lan việc: ghi BUGS / DECISIONS / LESSONS, bàn giao theo §6, xoá file tạm của mình (§7). (bài học từ dự án)
 14. **Báo theo khuôn.** (1) Câu đầu là kết luận (xong / đạt / có lỗi / bị chặn) + căn cứ ngắn; (2) số liệu (bảng ngắn);
    (3) đã review gì, sửa gì; (4) việc cần người dùng quyết, đánh số; (5) file đã đổi. Không kể lại từng thao tác —
    chi tiết nằm trong file kết quả.
 15. **Không lãng phí ngữ cảnh.** Mọi thứ đưa vào phiên nằm lại và bị đọc lại ở mọi lượt sau; phiên quá dài thì bị nén, mất
    chi tiết. Lãng phí = token không làm tăng chất lượng — tốn thêm để kiểm kỹ hơn thì không phải lãng phí.
    - Lệnh có thể in dài (log, JSON, dump, test runner): lọc trước khi in — `grep` dòng lỗi / NG + `tail`; không chỉ `head`
-     (lỗi hay nằm ở cuối). Công cụ tự viết in tóm tắt (§7).
+     (lỗi hay nằm ở cuối); luôn xem exit code và dòng tổng (lỗi không chứa từ khoá vẫn lộ ra). Công cụ tự viết in tóm tắt (§7).
    - Script dùng lại → lưu thành file có tham số, ghi vào tờ tra lệnh; sửa file bằng Edit từng đoạn, không ghi lại cả file,
      không dán nội dung file vào lệnh.
    - File nhật ký lớn (DECISIONS, BUGS, RUNLOG, log): tra theo từ khoá (`qa_check.py decisions` / `bugs --for`, `grep`);
-     file đã đọc trong phiên không đọc lại trừ khi đã đổi hoặc ngữ cảnh đã bị nén (nén làm mất nội dung đã đọc).
+     file đã đọc trong phiên không đọc lại trừ khi đã đổi hoặc ngữ cảnh đã bị nén (nén làm mất nội dung đã đọc); file chung
+     nhiều phiên cùng ghi → đọc lại đúng đoạn cần trước khi sửa hoặc dựa vào để kết luận.
    - Ảnh / bằng chứng: mỗi người xem mở mỗi ảnh một lần, vòng sau chỉ mở ảnh mới / đã đổi (`qa-evidence` §6).
    - Đo trước / sau khi đổi cách làm: `qa_check.py tokens` (thước đo phụ; chất lượng là thước đo chính).
 
@@ -244,7 +249,7 @@ Chi tiết (hai tầng dự án / kho chung, khi nào ghi / đọc, quy trình b
   `qa_check.py lessons --for <công đoạn / target>` đọc toàn văn trước khi làm việc thuộc phạm vi bài. Nói ra đang áp bài
   nào. Subagent không tự thấy bài học → phiên chính dán `lessons --for …` vào prompt giao việc.
 - Việc lặp dài (nhiều màn / nhiều nhóm TC trong một lượt): phiên chạy lâu thì ngữ cảnh đầy, bị nén, chi tiết đã bàn và luật đã đọc
-  có thể mất → cuối lượt dễ làm ẩu. Xong mỗi đơn vị (hỏi người dùng độ lớn đơn vị một lần, ghi DECISIONS): ghi mục 「Lượt đang
+  có thể mất → cuối lượt dễ làm ẩu. Xong mỗi đơn vị (độ lớn đơn vị: dòng `Đơn vị việc & xong khi:` ở `QA.md`, luật 13): ghi mục 「Lượt đang
   chạy」 của `qa/TRANG-THAI.md` (đơn vị đã xong + kết quả, chỗ cần người dùng xem, đơn vị tiếp, câu hỏi chờ, lời dặn chưa thành
   luật, việc dở); soát mọi điều người dùng quyết trong chat đã vào DECISIONS, bug đã vào BUGS; nhắn người dùng gõ `/clear` rồi
   bảo chạy tiếp (agent không tự xoá được). Phiên mới đọc mục đó + luật của công đoạn trước khi làm tiếp; tra DECISIONS /
