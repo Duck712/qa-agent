@@ -1,0 +1,18 @@
+{
+  "$comment": "Quy tắc an toàn môi trường dạng máy đọc (skill qa §1 luật 7). Mỗi quy tắc: doi_tuong (tên màn / endpoint / job, hoặc * = mọi đối tượng), thao_tac (cụm từ, khớp khi nằm trong thao tác được hỏi), muc (được · hỏi · cấm), nguon (DECISIONS #n), ghi_chu. Đúng tên thắng *; cùng độ cụ thể thì mức chặt hơn thắng; không có quy tắc = hỏi. Công cụ tự viết gọi `qa_check.py an-toan <đối tượng> <thao tác>` trước bước ghi / gửi / in / chạy thật (exit 0 được · 10 hỏi · 11 cấm). DECISIONS vẫn là nơi ghi nguyên văn lời người dùng.",
+  "quy_tac": [
+    {
+      "doi_tuong": "*",
+      "thao_tac": "xoá dữ liệu có sẵn",
+      "muc": "hỏi",
+      "nguon": "mặc định kit",
+      "ghi_chu": "dữ liệu QA- do mình tạo thì xoá được"
+    },
+    {
+      "doi_tuong": "*",
+      "thao_tac": "gửi thông báo tới người thật",
+      "muc": "cấm",
+      "nguon": "mặc định kit (skill qa §1 luật 7)"
+    }
+  ]
+}

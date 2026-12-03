@@ -76,6 +76,8 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 7. **An toàn môi trường** (`qa-targets` §An toàn): tài khoản/dữ liệu test, bản ghi mang prefix
    `QA-<run-id>-`, không bắn thông báo tới người thật, không tiêu tiền thật, không chạm thẳng DB
    production, không load/stress trừ khi SCOPE khai môi trường riêng.
+   Quyết định an toàn của dự án (đối tượng × thao tác → được / hỏi / cấm) ghi thêm vào `qa/an-toan.json` để công cụ và
+   subagent tra bằng máy (`qa_check.py an-toan <đối tượng> <thao tác>`), không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn.
 8. **Tiếng Việt có dấu**, giữ tiếng Anh cho ID (`REQ-`, `TC-`, `BUG-`), API path, lệnh, tên file. Đó là ngôn ngữ của
    file trong `qa/` (qa_check đọc tên trường tiếng Việt). **Bàn giao** bằng ngôn ngữ khác (`QA.md` dòng `Ngôn ngữ bàn
    giao:` — en/ja) → `qa_check.py export` xuất tiêu đề cột theo ngôn ngữ đó; nội dung (TC, quan điểm, bug, REPORT) chỉ dịch
@@ -92,6 +94,9 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    bằng chứng** theo `qa-knowledge/deliverable-review.md` (máy soát, số đếm, từng câu kết quả, **công thức**, evidence
    đúng / đủ / rõ đạt-lỗi, trình bày, quét ngang các file cùng loại) rồi mới báo, báo kèm kết quả review. Thiếu một
    bước → chưa được báo xong. Tóm tắt / bàn giao quy trình cũng phải nêu đủ hai bước này.
+   **Mức chạy** mặc định `đủ`. `nhanh` chỉ khi người dùng nói rõ cho lượt đó (ghi DECISIONS) và kết quả ghi rõ là mức nhanh:
+   được bớt bộ abnormal mở rộng (ký tự lạ, tổ hợp) và ảnh chỉ còn ca tiêu biểu; **không bớt** (trừ phần người dùng nói rõ): ca normal (đúng, biên,
+   sai thường, trống), ít nhất 1 ca abnormal mỗi item, mọi nút / phím, thao tác ghi đủ, review (chế độ nhanh).
 11. **Người dùng đổi một luật → sửa ở mọi chỗ còn nói luật cũ**: tìm trong `QA.md`, file quy trình của công đoạn,
    `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật <ngày>: …」, ghi DECISIONS,
    báo người dùng đã sửa ở đâu. Luật cũ còn sót trong bài học vẫn được đọc mỗi phiên → agent làm theo luật sai.
@@ -147,6 +152,11 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 | 19 | **Rút bài học** | "có gì rút ra", "lần sau nhớ…" | Ghi `LESSONS.md` ngay khi gặp; bài học dùng chung được → hỏi người dùng rồi mới đưa vào `qa-knowledge` (§6) | `LESSONS.md`, `REPORT.md §Bài học` |
 
 Việc không có trong bảng → đề xuất cách làm theo tinh thần gần nhất, hỏi người dùng trước khi làm.
+
+**Hồ sơ quy trình** (`QA.md` dòng `Hồ sơ quy trình:`, hỏi người dùng khi khởi tạo): `theo-tc` (mặc định — quan điểm → TC → run) ·
+`checklist-khach` (chạy theo checklist / mẫu của khách thay TC, tiến độ theo file của đội) · `so-sanh` (kỳ vọng = bản cũ,
+`qa-knowledge/checklists/so-sanh-truoc-sau.md`) · `kiem-lai-bug` · `kham-pha`. `status` đọc dòng này để không báo thiếu
+TC / run khi dự án không dùng; luật chung (normal + abnormal, bằng chứng, review) áp cho mọi hồ sơ.
 
 **Chạy nhanh không cần scope đầy đủ**: người dùng nhờ "test giúp X" mà `SCOPE.md` chưa chốt → đề xuất phạm vi, môi
 trường và tiêu chí đạt (con số kèm lý do) và **hỏi**; người dùng đồng ý → ghi
@@ -218,6 +228,9 @@ lại thao tác; subagent tra file lớn bằng lọc / từ khoá thay vì đ�
 
 Việc nhỏ (vài TC, một target) thì tự làm, không cần subagent.
 
+Đơn vị việc rủi ro cao (ghi dữ liệu, xử lý hàng loạt, nhiều nhánh): khi báo model / effort, đề xuất kèm cho subagent review
+chạy model / effort cao hơn hoặc khác phiên chính (`qa-knowledge/techniques-judgement.md` §6); người dùng chọn.
+
 Subagent **không hỏi người dùng được** — gặp điều chưa rõ thì dừng TC đó, trả về câu hỏi; phiên chính hỏi người
 dùng rồi giao lại. Phiên chính không tự trả lời thay người dùng.
 
@@ -260,3 +273,6 @@ tự động (việc 12), giao hoặc nhận kết quả TC `Thực hiện: ngư
   nguồn; sửa công cụ thì sửa tờ cùng lúc. Đầu ra mặc định là **tóm tắt**: đếm OK / NG, liệt kê **đủ mọi**
   dòng NG / lỗi / lệch (chỉ gộp dòng OK), chi tiết ghi ra file để tra (§1 luật 15). Sửa công cụ đang dùng hằng ngày → chạy kiểm hồi quy đủ các loại bước trên
   đối tượng chỉ xem trước khi dùng lại.
+- File tạm của một phiên / một lần chạy (cấu hình target, kết quả trung gian, script thử) để ở thư mục tạm ngoài `qa/`;
+  buộc phải nằm trong `qa/` thì đặt tên `tmp-…` và xoá khi xong — `status` báo file `tmp-` còn sót. Nhiều phiên: chỉ xoá file
+  của mình.

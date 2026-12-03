@@ -50,7 +50,7 @@ câu sau đây **không đủ để viết TC** — ghi `ANALYSIS.md §5` kèm �
 - Số cụ thể, không tính từ mơ hồ ("khá ổn") — "23/25 TC PASS, 2 FAIL đều S3".
 - Tin xấu nói ngay đầu, không chôn giữa báo cáo.
 
-## 6. Chọn mức effort trước mỗi đơn vị test (bài học từ dự án)
+## 6. Chọn model + mức effort trước mỗi đơn vị test (bài học từ dự án)
 
 Agent chạy theo mức effort (suy nghĩ) người dùng đặt — agent **không tự đổi được**. Tiêu chí là **test hiệu quả nhất**
 (bắt được lỗi, không phải làm lại), không phải tiết kiệm. Trước khi bắt đầu mỗi đơn vị test (màn, tính năng, nhóm TC):
@@ -63,3 +63,12 @@ Agent chạy theo mức effort (suy nghĩ) người dùng đặt — agent **kh�
 3. Mức đề xuất cao hơn mức đang chạy → **báo người dùng và chờ họ đổi xong rồi mới chạy**. Có thể báo trước dự kiến cho
    loạt đơn vị sắp tới (bảng mức / lý do) và chốt lại từng đơn vị sau khảo sát.
 4. Đang chạy mà đơn vị lộ ra phức tạp hơn dự kiến (lệch khó lần, nhiều nhánh hơn) → dừng ở điểm an toàn, báo, đề xuất nâng mức.
+   Không tự nâng — chờ người dùng đổi.
+5. **Model** đi cùng effort, theo loại việc: việc nhẹ (xem / đọc / so sánh, in, xuất file, master đơn giản) → model tầm trung
+   là đủ; ghi dữ liệu, lần nguyên nhân lệch, thiết kế / review TC, việc đụng luật an toàn → model mạnh nhất đang có, tối thiểu
+   high. Tên model đổi theo thời gian — người dùng chốt model cụ thể thì ghi DECISIONS.
+6. **Phân vân thì chọn mức cao hơn** — chất lượng trước, token sau. Hạ mức cho một loại việc chỉ sau khi chạy thử vài đơn vị và
+   so số lệch review với mức cao, **tách** lệch chữ / ảnh khỏi thiếu ca / kết luận sai (gộp chung thì không biết mức thấp có bỏ
+   sót không).
+7. **Reviewer cho đơn vị rủi ro cao** (ghi dữ liệu, xử lý hàng loạt, nhiều nhánh): đề xuất kèm cho subagent review chạy model /
+   effort cao hơn hoặc khác phiên chính — bắt lỗi mà cùng model hay bỏ qua. Tốn thêm token nhưng không phải lãng phí.

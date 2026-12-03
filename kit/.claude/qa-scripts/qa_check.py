@@ -29,6 +29,8 @@
                                                                   ảnh nào cần mở ở vòng soát này (mới / đã đổi so với sổ) — ảnh chưa đổi khỏi mở lại
     python3 .claude/qa-scripts/qa_check.py tokens [<thư mục log>] [--since YYYY-MM-DD]
                                                                   đo ngữ cảnh / lãng phí token từ log phiên Claude Code (so trước / sau cải tiến)
+    python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <thao tác>
+                                                                  tra qa/an-toan.json: được (exit 0) · hỏi (10) · cấm (11); không có quy tắc = hỏi
 
 Không phải cổng chặn — chỉ báo. Không tự đặt con số nào: tiêu chí đạt, mức rủi ro, N lần chạy AI lấy từ SCOPE do
 người dùng chốt; thiếu hoặc không đọc được thì báo "chưa chốt", không dùng mặc định. Exit 0 sạch · 1 có lỗi · 2 sai cách gọi.
@@ -1777,6 +1779,9 @@ HOOK_BUDGET = 9600         # ký tự — trần đầu ra hook_session: Claude 
                             # vào phiên (phần sau nằm trong file, agent không tự đọc) → hook tự xếp cho vừa
 LESSON_TITLE_MAX = 160      # tiêu đề bài học hook hiện khi dự án đã có quy trình bắt buộc
 LESSON_LONG = 600           # bài dài hơn mà không mở đầu bằng **tiêu đề** → nhắc thêm tiêu đề
+PROFILES = ("theo-tc", "checklist-khach", "so-sanh", "kiem-lai-bug", "kham-pha")   # QA.md `Hồ sơ quy trình:` (skill qa §3)
+TC_PROFILES = ("theo-tc", "kiem-lai-bug", "kham-pha")   # hồ sơ dùng quan điểm / TC / run của kit
+SAFE_EXIT = {"được": 0, "hỏi": 10, "cấm": 11}
 LAYER_MAX = 1               # một bước quy trình / bài học có nhiều hơn số câu 「Cập nhật <ngày>」 này → nhắc viết lại 1 câu hiện hành
 LAYER_RE = re.compile(r"Cập nhật \d{4}-\d{2}-\d{2}")
 LESSON_TOO_LONG = 1500      # bài dài hơn → thường đã gộp nhiều lần thành sổ luật: luật chuyển vào quy trình, bài giữ việc cần làm
@@ -1897,6 +1902,23 @@ def size_warnings() -> list[str]:
     if layered:
         out.append(f"{', '.join(layered[:8])}{'…' if len(layered) > 8 else ''} có ≥ {LAYER_MAX + 1} câu「Cập nhật」 — viết lại "
                    "thành 1 câu hiện hành (skill qa §1 luật 11), lịch sử để DECISIONS")
+    prof = field(read(QA / "QA.md"), "Hồ sơ quy trình").split()[:1]
+    if prof and prof[0] not in PROFILES:
+        out.append(f"QA.md `Hồ sơ quy trình: {prof[0]}` lạ — dùng một trong: {' · '.join(PROFILES)} (skill qa §3)")
+    if (QA / "an-toan.json").is_file():
+        try:
+            rules = json.loads(read(QA / "an-toan.json") or "{}").get("quy_tac", [])
+            bad = [i + 1 for i, r in enumerate(rules) if not isinstance(r, dict) or not r.get("doi_tuong") or not r.get("thao_tac")
+                   or str(r.get("muc", "")).strip().lower() not in SAFE_EXIT]
+            if bad:
+                out.append(f"qa/an-toan.json quy tắc {', '.join(map(str, bad[:8]))} thiếu `doi_tuong` / `thao_tac` hoặc `muc` không phải "
+                           "được · hỏi · cấm — `an-toan` sẽ coi là phải hỏi")
+        except (ValueError, AttributeError) as e:
+            out.append(f"qa/an-toan.json không đọc được ({e}) — `an-toan` trả `hỏi` cho mọi thao tác tới khi sửa")
+    tmp = sorted(p.relative_to(QA).as_posix() for p in QA.rglob("*") if p.is_file() and (p.name.startswith("tmp-") or p.suffix == ".tmp"))
+    if tmp:
+        out.append(f"{len(tmp)} file tạm còn sót trong qa/ ({', '.join(tmp[:5])}{'…' if len(tmp) > 5 else ''}) — xoá file của "
+                   "mình sau khi xong (skill qa §7); dễ chạy nhầm file của lần trước")
     total = sum(len(r["text"]) for r in active)
     if not proc and total > 20000:
         out.append(f"bài học đang hiệu lực nạp toàn văn ~{total // 1000}KB mỗi phiên — gom các bước bắt buộc của công đoạn "
@@ -2198,6 +2220,39 @@ def cmd_tokens(args: list[str]) -> int:
             print(f"    {n:40s} {100 * v / ctx:5.1f}%")
     return 0
 
+
+def cmd_an_toan(args: list[str]) -> int:
+    """Tra `qa/an-toan.json` cho công cụ / subagent trước bước ghi / gửi / in / chạy thật — luật an toàn dạng máy đọc, không
+    dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ nằm trong thao tác
+    hỏi (hoặc ngược lại). Đúng tên thắng `*`; cùng độ cụ thể → mức chặt hơn thắng. Không có quy tắc / file hỏng → `hỏi`."""
+    if len(args) < 2:
+        print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
+        return 2
+    obj, act = fold_key(args[0]), fold_key(" ".join(args[1:]))
+    path = QA / "an-toan.json"
+    try:
+        rules = json.loads(read(path) or "{}").get("quy_tac", [])
+    except (ValueError, AttributeError) as e:
+        print(f"hỏi — qa/an-toan.json không đọc được ({e}); hỏi người dùng")
+        return SAFE_EXIT["hỏi"]
+    strict = {"được": 0, "hỏi": 1, "cấm": 2}
+    hits = []
+    for r in rules if isinstance(rules, list) else []:
+        if not isinstance(r, dict):
+            continue
+        o, a = fold_key(str(r.get("doi_tuong", ""))), fold_key(str(r.get("thao_tac", "")))
+        lvl = str(r.get("muc", "")).strip().lower()
+        if o in ("*", obj) and a and (a in act or act in a):
+            hits.append((o != "*", strict.get(lvl, 1), lvl if lvl in strict else "hỏi", r))
+    if not hits:
+        print(f"hỏi — chưa có quy tắc cho `{args[0]}` · `{' '.join(args[1:])}` trong qa/an-toan.json: hỏi người dùng, ghi DECISIONS, "
+              "rồi thêm quy tắc")
+        return SAFE_EXIT["hỏi"]
+    _, _, lvl, r = max(hits, key=lambda h: (h[0], h[1]))
+    print(f"{lvl} — {r.get('doi_tuong')} · {r.get('thao_tac')} (nguồn: {r.get('nguon') or '?'})"
+          + (f" · {r['ghi_chu']}" if r.get("ghi_chu") else ""))
+    return SAFE_EXIT[lvl]
+
 # ---------------------------------------------------------------- lệnh: status
 
 def cmd_status() -> int:
@@ -2209,7 +2264,7 @@ def cmd_status() -> int:
     lessons = [r for r in lesson_rows() if r["state"] == "mới"]
     qa_md = read(QA / "QA.md")
     print(f"Workspace: {QA}")
-    print(f"Quy trình: {field(qa_md, 'Quy trình') or '(chưa ghi)'} · Việc tiếp theo: {field(qa_md, 'Việc tiếp theo') or '(chưa ghi)'}")
+    print(f"Quy trình: {field(qa_md, 'Quy trình') or '(chưa ghi)'} · hồ sơ: {field(qa_md, 'Hồ sơ quy trình').split(' ')[0] or 'theo-tc'} · Việc tiếp theo: {field(qa_md, 'Việc tiếp theo') or '(chưa ghi)'}")
     for w in size_warnings():
         print(f"  ⚠ {w}")
     print(f"Target: {', '.join(target_types()) or '(chưa khai)'}")
@@ -2221,31 +2276,36 @@ def cmd_status() -> int:
     print(f"Scope: {scope_status() or '(chưa có)'} · {len(scope_reqs())} REQ trong phạm vi · "
           f"tiêu chí đạt: {'đã có' if crit else ('KHÔNG ĐỌC ĐƯỢC' if bad else 'CHƯA CHỐT')} · REQ chưa có mức: "
           f"{len([r for r in scope_reqs() if r not in scope_levels()])}")
-    vps, _ = load_vps()
-    if vps:
-        vs: dict[str, int] = {}
-        for v in vps.values():
-            vs[vp_state(v) or "?"] = vs.get(vp_state(v) or "?", 0) + 1
-        covered = {r for v in vps.values() if vp_state(v) != "bỏ" for r in v["reqs"]}
-        no_vp = [r for r in (scope_reqs() or analysis_reqs()) if r not in covered]
-        print(f"Quan điểm test: {len(vps)} ({', '.join(f'{k} {n}' for k, n in sorted(vs.items()))})"
-              + (f" · REQ chưa có quan điểm: {len(no_vp)}" if no_vp else ""))
+    prof = (field(qa_md, "Hồ sơ quy trình").split() or ["theo-tc"])[0]
+    if prof not in TC_PROFILES and prof in PROFILES:
+        print(f"Hồ sơ {prof}: tiến độ theo file / checklist của đội — không dùng quan điểm / TC / run của kit "
+              f"({'qa-knowledge/checklists/so-sanh-truoc-sau.md' if prof == 'so-sanh' else 'skill qa §3'})")
     else:
-        print("Quan điểm test: chưa có (qa/viewpoints/ — /qa-viewpoint)")
-    kinds: dict[str, int] = {}
-    for t in tcs.values():
-        kinds[t["Kiểu"].lower() or "?"] = kinds.get(t["Kiểu"].lower() or "?", 0) + 1
-    wait_tc = [t for t in tcs.values() if waiting(t["body"])]
-    print(f"Test case: {len(tcs)} ({', '.join(f'{k} {v}' for k, v in sorted(kinds.items())) or '—'})"
-          + (f" · chờ trả lời: {len(wait_tc)}" if wait_tc else ""))
-    runs = run_dirs()
-    for d in runs[-5:]:
-        _, info = cmd_run([d.name], quiet=True)
-        if info:
-            c = info["counts"]
-            print(f"Run {d.name}: {info['verdict']} · PASS {c['PASS']} FAIL {c['FAIL']} BLOCKED {c['BLOCKED']} CHƯA CHẠY {c['CHƯA CHẠY']}")
-    if not runs:
-        print("Run: chưa có")
+        vps, _ = load_vps()
+        if vps:
+            vs: dict[str, int] = {}
+            for v in vps.values():
+                vs[vp_state(v) or "?"] = vs.get(vp_state(v) or "?", 0) + 1
+            covered = {r for v in vps.values() if vp_state(v) != "bỏ" for r in v["reqs"]}
+            no_vp = [r for r in (scope_reqs() or analysis_reqs()) if r not in covered]
+            print(f"Quan điểm test: {len(vps)} ({', '.join(f'{k} {n}' for k, n in sorted(vs.items()))})"
+                  + (f" · REQ chưa có quan điểm: {len(no_vp)}" if no_vp else ""))
+        else:
+            print("Quan điểm test: chưa có (qa/viewpoints/ — /qa-viewpoint)")
+        kinds: dict[str, int] = {}
+        for t in tcs.values():
+            kinds[t["Kiểu"].lower() or "?"] = kinds.get(t["Kiểu"].lower() or "?", 0) + 1
+        wait_tc = [t for t in tcs.values() if waiting(t["body"])]
+        print(f"Test case: {len(tcs)} ({', '.join(f'{k} {v}' for k, v in sorted(kinds.items())) or '—'})"
+              + (f" · chờ trả lời: {len(wait_tc)}" if wait_tc else ""))
+        runs = run_dirs()
+        for d in runs[-5:]:
+            _, info = cmd_run([d.name], quiet=True)
+            if info:
+                c = info["counts"]
+                print(f"Run {d.name}: {info['verdict']} · PASS {c['PASS']} FAIL {c['FAIL']} BLOCKED {c['BLOCKED']} CHƯA CHẠY {c['CHƯA CHẠY']}")
+        if not runs:
+            print("Run: chưa có")
     ob = [b for b in bugs.values() if b["open"]]
     by: dict[str, int] = {}
     for b in ob:
@@ -2294,6 +2354,8 @@ def main(argv: list[str]) -> int:
         return cmd_xem(args)
     if cmd == "tokens":
         return cmd_tokens(args)
+    if cmd == "an-toan":
+        return cmd_an_toan(args)
     print(f"lệnh lạ `{cmd}`\n{__doc__}", file=sys.stderr)
     return 2
 

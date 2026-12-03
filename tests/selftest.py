@@ -1005,6 +1005,43 @@ def main() -> int:
           and "[subagent]" in r.stdout and "Ảnh" in r.stdout, "tokens: đếm lượt, lần nén, mở lại ảnh, tách phiên chính / subagent", r.stdout + r.stderr)
     check(q("tokens", str(vp / "khong-co")).returncode == 1, "tokens: không có log → báo, exit 1", "")
     shutil.rmtree(lg)
+    # hồ sơ quy trình: dự án không theo TC → status không báo quan điểm / TC / run của kit
+    qa_txt = (vp / "qa/QA.md").read_text()
+    check("- Hồ sơ quy trình: theo-tc" in qa_txt, "mẫu QA.md có dòng `Hồ sơ quy trình` (mặc định theo-tc)", "")
+    r = q("status")
+    check("hồ sơ: theo-tc" in r.stdout and "Test case:" in r.stdout, "status: hồ sơ theo-tc → vẫn báo TC / run như cũ", r.stdout)
+    (vp / "qa/QA.md").write_text(qa_txt.replace("- Hồ sơ quy trình: theo-tc", "- Hồ sơ quy trình: checklist-khach", 1))
+    r = q("status")
+    check("Hồ sơ checklist-khach" in r.stdout and "Test case:" not in r.stdout and "Run: chưa có" not in r.stdout,
+          "status: hồ sơ checklist-khach → không báo thiếu quan điểm / TC / run của kit", r.stdout)
+    (vp / "qa/QA.md").write_text(qa_txt.replace("- Hồ sơ quy trình: theo-tc", "- Hồ sơ quy trình: lung-tung", 1))
+    check("`Hồ sơ quy trình: lung-tung` lạ" in q("status").stdout, "status: hồ sơ lạ → nhắc", "")
+    (vp / "qa/QA.md").write_text(qa_txt)
+    # file tạm còn sót
+    (vp / "qa/automation").mkdir(exist_ok=True)
+    (vp / "qa/automation/tmp-target-1.json").write_text("{}")
+    check("1 file tạm còn sót trong qa/ (automation/tmp-target-1.json)" in q("status").stdout, "status: file `tmp-` còn sót → nhắc", "")
+    (vp / "qa/automation/tmp-target-1.json").unlink()
+    # an-toan: luật an toàn dạng máy đọc
+    at = vp / "qa/an-toan.json"
+    check(at.is_file() and json.loads(at.read_text(encoding="utf-8"))["quy_tac"], "cài mới có qa/an-toan.json mẫu", "")
+    at_keep = at.read_text(encoding="utf-8")
+    at.write_text(json.dumps({"quy_tac": [
+        {"doi_tuong": "*", "thao_tac": "F8 nhận dữ liệu", "muc": "cấm", "nguon": "#12"},
+        {"doi_tuong": "MAN-04", "thao_tac": "F8 nhận dữ liệu", "muc": "được", "nguon": "#48"},
+        {"doi_tuong": "*", "thao_tac": "in", "muc": "được", "nguon": "#63"},
+        {"doi_tuong": "*", "thao_tac": "in", "muc": "hỏi", "nguon": "#64"}]}, ensure_ascii=False), encoding="utf-8")
+    r = q("an-toan", "MAN-01", "F8 nhận dữ liệu")
+    check(r.returncode == 11 and r.stdout.startswith("cấm") and "#12" in r.stdout, "an-toan: quy tắc * cấm → exit 11, kèm nguồn", r.stdout)
+    r = q("an-toan", "man-04", "bấm F8 nhận dữ liệu thật")
+    check(r.returncode == 0 and "#48" in r.stdout, "an-toan: quy tắc đúng tên đối tượng thắng * (không phân biệt hoa thường)", r.stdout)
+    r = q("an-toan", "MAN-02", "in")
+    check(r.returncode == 10 and "#64" in r.stdout, "an-toan: cùng độ cụ thể → mức chặt hơn thắng", r.stdout)
+    check(q("an-toan", "MAN-02", "xoá bản ghi").returncode == 10, "an-toan: không có quy tắc → hỏi (exit 10)", "")
+    at.write_text("{hỏng", encoding="utf-8")
+    check(q("an-toan", "MAN-01", "in").returncode == 10 and "an-toan.json không đọc được" in q("status").stdout,
+          "an-toan: file hỏng → hỏi + status nhắc", "")
+    at.write_text(at_keep, encoding="utf-8")
     r = q("lessons", "--archive")
     check("Đã cất 1" in r.stdout and "kho chung" not in les.read_text() and "kho chung" in (vp / "qa/LESSONS-archive.md").read_text(),
           "lessons --archive: cất dòng đã nâng sang LESSONS-archive.md", r.stdout)
