@@ -1211,14 +1211,40 @@ def main() -> int:
     check(q("an-toan", "KH, Admin", "xem").returncode == 10, "an-toan: hỏi ghép nhiều tên đối tượng → hỏi", "")
     for bad in ({"doi_tuong": 8, "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "F8", "thao tac": "in thử", "muc": "cấm"},
                 {"doi_tuong": "F8", "thao_tac": "in thử", "muc": ["cấm"]}, "F8 cấm in",
-                {"doi_tuong": "F8, F9", "thao_tac": "in thử", "muc": "cấm"}, {"doi_tuong": "F5 / F6", "thao_tac": "in thử", "muc": "cấm"},
                 {"doi_tuong": "F8", "thao_tac": "-", "muc": "cấm"}, {"doi_tuong": "/", "thao_tac": "in thử", "muc": "cấm"},
-                {"doi_tuong": "F8", "thao_tac": "in thử / xoá", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "in, xoá", "muc": "cấm"}):
+                {"doi_tuong": "F8", "thao_tac": "in thử / xoá", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "in, xoá", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "xoá/sửa", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá | sửa", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "xoá hoặc sửa", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá、sửa", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "xoá\nsửa", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá-sửa", "muc": "cấm"},
+                {"doi_tuong": "F8", "thao_tac": "_", "muc": "cấm"}, {"doi_tuong": "F8", "thao_tac": "xoá，sửa", "muc": "cấm"}):
         at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "in thử", "muc": "được"}, bad]}, ensure_ascii=False),
                       encoding="utf-8")
         r = q("an-toan", "F8", "in thử")
         check(r.returncode == 10 and "sai dạng" in r.stdout and "quy tắc 2 sai dạng" in q("status").stdout,
               f"an-toan: quy tắc sai dạng {json.dumps(bad, ensure_ascii=False)[:40]} → mọi thao tác hỏi + status báo", r.stdout)
+    # tên đối tượng so theo dãy từ; tên hỏi gần giống tên có quy tắc riêng → hỏi (không cần đoán dấu ngăn)
+    at.write_text(json.dumps({"quy_tac": [
+        {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#1"},
+        {"doi_tuong": "F8", "thao_tac": "in thử", "muc": "cấm", "nguon": "#2"},
+        {"doi_tuong": "Kho, Nhà cung cấp", "thao_tac": "in thử", "muc": "cấm", "nguon": "#3"}]}, ensure_ascii=False), encoding="utf-8")
+    for o in ("F8 / F9", "F8/F9", "F8 và F9", "F8 F9", "màn F8", "Kho", "Nhà cung cấp"):
+        check(q("an-toan", o, "in thử").returncode == 10, f"an-toan: tên `{o}` gần tên có quy tắc riêng → hỏi (không lọt quy tắc * được)", "")
+    for o in ("F8.", "`F8`", "f8", "F８"):
+        check(q("an-toan", o, "in thử").returncode == 11, f"an-toan: `{o}` cùng dãy từ với `F8` → áp quy tắc cấm của F8", "")
+    check(q("an-toan", "F1", "in thử").returncode == 0, "an-toan: tên không liên quan → theo quy tắc *", "")
+    at.write_text(json.dumps({"quy_tac": [
+        {"doi_tuong": "F8", "thao_tac": "*", "muc": "được", "nguon": ["#1", "#2"]},
+        {"doi_tuong": "F8", "thao_tac": "xoá", "muc": "cấm", "nguon": "#3"},
+        {"doi_tuong": "*", "thao_tac": "xem", "muc": "được", "nguon": ["#4", "#5"]}]}, ensure_ascii=False), encoding="utf-8")
+    for a in ("*", "-", "", "!!"):
+        check(q("an-toan", "F8", a).returncode == 10, f"an-toan: thao tác hỏi `{a}` (không có chữ) → hỏi", "")
+    check(q("an-toan", "F8", "xoá").returncode == 11 and q("an-toan", "F8", "sửa").returncode == 0,
+          "an-toan: F8 `*` được + `xoá` cấm → xoá cấm, việc khác được", "")
+    r = q("an-toan", "F2", "xem rồi xoá")
+    check(r.returncode == 10 and "#4, #5" in r.stdout and "['" not in r.stdout, "an-toan: nguồn dạng danh sách in gọn ở mọi nhánh", r.stdout)
+    at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "*", "muc": "cấm", "nguon": "#1"},
+                                          {"doi_tuong": "F8", "thao_tac": "*", "muc": "được", "nguon": "#2"}]}), encoding="utf-8")
+    check(q("an-toan", "F8", "xem").returncode == 11, "an-toan: quy tắc `thao_tac: *` không bị quy tắc tên riêng thay → mức chặt nhất", "")
     at.write_text(json.dumps({"quy_tac": {"doi_tuong": "*"}}), encoding="utf-8")
     check("`quy_tac` phải là danh sách" in q("status").stdout, "status: `quy_tac` không phải danh sách → báo đúng", "")
     at.write_text("{hỏng", encoding="utf-8")
