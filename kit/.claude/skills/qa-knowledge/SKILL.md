@@ -5,7 +5,7 @@ description: >
   cầu, INVEST, Given–When–Then, từ yếu, đọc theo góc nhìn, yêu cầu ngầm ISO 25010, example mapping, rủi ro, phân
   tích ảnh hưởng), checklist theo đối tượng (form, đăng nhập/phân quyền/MFA/SSO, dữ liệu cá nhân, a11y WCAG 2.2,
   upload, API, ca bất thường, thanh toán, thông báo, realtime/chat/gọi, tìm kiếm/danh sách/export, ngày giờ/
-  lịch), checklist theo loại target (CLI, job/pipeline dữ liệu, AI/LLM), danh sách lỗi dev hay mắc
+  lịch, so sánh trước / sau nâng cấp), checklist theo loại target (CLI, job/pipeline dữ liệu, AI/LLM), danh sách lỗi dev hay mắc
   (bug-patterns), mẹo nghề (khám phá có kỷ luật, viết bug, soi yêu cầu mơ hồ, cắt phạm vi, viết báo cáo) và
   bảng thuật ngữ Việt – Anh (ISTQB) – Nhật (JSTQB) cho tài liệu gửi khách.
   Nạp skill này khi phân tích tài liệu tìm lỗ hổng, khi viết/review test case, khi đóng vai qa-tester để

@@ -963,6 +963,7 @@ def main() -> int:
     (vp / "qa/QA.md").write_text(qa_txt.replace("- Ngưỡng bàn giao (token): 150000", "- Ngưỡng bàn giao (token): 0 (tắt)", 1))
     check(hpt().stdout.strip() == "", "hook_prompt: `0 (tắt)` vẫn là tắt", "")
     for v, want, why in (("tắt", False, "`tắt` = tắt"), ("1 triệu", False, "`1 triệu` = 1000000"),
+                         ("300 ngàn", False, "`300 ngàn` = 300000"), ("300 nghìn", False, "`300 nghìn` = 300000"),
                          ("1,5k", True, "`1,5k` (quá nhỏ, ghi nhầm) → dùng mặc định 150000, không nhắc ở mọi tin")):
         (vp / "qa/QA.md").write_text(qa_txt.replace("- Ngưỡng bàn giao (token): 150000", f"- Ngưỡng bàn giao (token): {v}", 1))
         check(("~200 nghìn" in hpt().stdout) == want, f"hook_prompt: ngưỡng {why}", "")
@@ -995,6 +996,10 @@ def main() -> int:
     check("Ngày theo kế hoạch" in r.stdout and "chưa có máy chặn" not in r.stdout,
           "lessons --like: bài đã có máy chặn → không gợi ý đề xuất phép kiểm nữa", r.stdout)
     check("bài học dài > 1500 ký tự (2026-09-08)" in q("status").stdout, "status: bài học quá dài (gộp nhiều lần) → nhắc chuyển luật vào quy trình", "")
+    les.write_text(les_keep.rstrip("\n") + "\n| 2026-09-09 | cách làm | **Bài máy chặn dài** " + "luật chồng luật " * 120
+                   + "| x | đã áp (máy chặn: check) | web |\n")
+    check("bài học dài > 1500 ký tự (2026-09-09)" in q("status").stdout,
+          "status: bài `máy chặn` quá dài vẫn bị nhắc (vẫn gửi tester qua lessons --for)", "")
     les.write_text(les_keep.rstrip("\n") + "".join(f"\n| 2026-09-{d:02d} | cách làm | Bài máy chặn {d} " + "chữ dài " * 90
                                                    + "| x | đã áp (máy chặn: check) | web |" for d in range(1, 28)) * 3 + "\n")
     r = q("status")
@@ -1084,7 +1089,8 @@ def main() -> int:
     try:
         blocked = os.name == "nt" or not os.access(lk, os.R_OK)
         r = q("xem", str(ev))
-        check(not blocked or "KHÔNG ĐỌC ĐƯỢC `khoa.png`" in r.stdout, "xem: file đang bị khoá → liệt kê KHÔNG ĐỌC ĐƯỢC (mở tay)", r.stdout)
+        check(not blocked or ("KHÔNG ĐỌC ĐƯỢC `khoa.png`" in r.stdout and "không đọc được: 1 " in r.stdout),
+              "xem: file đang bị khoá → liệt kê KHÔNG ĐỌC ĐƯỢC (mở tay) + đếm ở dòng tổng", r.stdout)
     finally:
         if os.name == "nt":
             msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 64)
@@ -1199,7 +1205,12 @@ def main() -> int:
     check(at_rc("X", "in") == 0 and at_rc("Y", "in") == 11 and "an-toan.json" not in q("status").stdout,
           "an-toan: `muc` khác hoa thường / có khoảng trắng vẫn nhận đúng", "")
     at_rules(("X", "gửi mail", "cấm", "#1"), ("X", "gửi email", "được", "#2"))
-    check(at_rc("X", "gửi email") == 10, "an-toan: từ nằm trong từ khác (mail ⊂ email) → gần quy tắc cấm → hỏi", "")
+    check(at_rc("X", "gửi email") == 10, "an-toan: từ ở cuối từ khác (mail ⊂ email) → gần quy tắc cấm → hỏi", "")
+    at_rules(("SCR8", "xoá", "cấm", "#1"), ("SCR08", "xoá", "được", "#2"), ("Màn 4", "*", "cấm", "#3"), ("MAN-04", "xem", "được", "#4"),
+             ("*", "huỷ", "cấm", "#5"), ("Đơn", "chuyển khoản", "được", "#6"))
+    check(at_rc("SCR08", "xoá") == 10 and at_rc("MAN-04", "xem") == 10,
+          "an-toan: tên chỉ khác số 0 đầu (SCR8 / SCR08, Màn 4 / MAN-04) → gần quy tắc cấm → hỏi", "")
+    check(at_rc("Đơn", "chuyển khoản") == 0, "an-toan: từ ngắn nằm giữa từ khác (huy ⊂ chuyen) không bị coi là gần giống", "")
 
     # 2. mức chặt nhất; quy tắc được cụ thể hơn thay quy tắc cấm / hỏi chỉ khi trùng đúng thao tác hỏi
     at_rules(("*", "nhận dữ liệu", "cấm", "#12"), ("MAN-04", "nhận dữ liệu", "được", "#48"), ("X", "in", "được", "#63"),
@@ -1257,7 +1268,7 @@ def main() -> int:
     #    chính tên gõ lệch đó có quy tắc được trùng đúng
     gan = ("màn SCR8", "SCR8/SCR9", "SCR8 và SCR9", "SCR8 SCR9", "Kho", "màn Lương", "LươngList", "Mã hạng", "SCR001",
            "Don hang", "Đơn", "Kho, Lương, Hàng", "Khoản vay", "Thue")
-    at_rules(*[(o, "xem", "được", "#1") for o in gan + ("SCR1", "Báo cáo")], ("SCR8", "xem", "cấm", "#2"), ("Kho, Lương", "xem", "cấm", "#3"), ("Kho", "in thử", "được", "#4"),
+    at_rules(*[(o, "xem", "được", "#1") for o in gan + ("SCR2", "Báo cáo")], ("SCR8", "xem", "cấm", "#2"), ("Kho, Lương", "xem", "cấm", "#3"), ("Kho", "in thử", "được", "#4"),
              ("Mã hàng", "xem", "cấm", "#5"), ("SCR-001", "xem", "cấm", "#6"), ("Đơn hàng", "xem", "cấm", "#7"),
              ("Lương", "in thử", "được", "#8"), ("Thuế", "*", "cấm", "#9"), ("Production DB", "*", "cấm", "#10"))
     for o in ("SCR8.", "`SCR8`", "scr8", "SCR８", "SCR​8", "ĐƠN HÀNG", "scr 001"):
@@ -1266,7 +1277,7 @@ def main() -> int:
         check(at_rc(o, "xem") == 10, f"an-toan: `{o}` gần tên có quy tắc cấm → hỏi", "")
     check(at_rc("Lương", "in thử") == 0 and at_rc("Kho", "in thử") == 0, "an-toan: quy tắc gộp chỉ chặn thao tác của nó", "")
     check(at_rc("Luồng", "in thử") == 10, "an-toan: `Luồng` khác `Lương` → không mượn quy tắc được của `Lương`", "")
-    for o in ("SCR1", "Báo cáo"):
+    for o in ("SCR2", "Báo cáo"):
         check(at_rc(o, "xem") == 0, f"an-toan: `{o}` không liên quan tên có quy tắc cấm → theo quy tắc được của nó", "")
     for o in ("SCR08", "SCR 08", "Prodution DB", "Production"):
         check(at_rc(o, "xem") == 10, f"an-toan: `{o}` (gõ lệch, không có quy tắc được trùng đúng) → hỏi", "")

@@ -62,7 +62,8 @@ Một sản phẩm thường có nhiều target (web + api + mobile) — mỗi t
    làm theo mục này, không cần tra. Cách tra:
    `python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <cụm thao tác>` — tên đối tượng và cụm thao tác đúng như
    trong file, bỏ mã / giá trị cụ thể (quy tắc được luôn ghi rõ tên và cụm, chỉ khớp khi trùng đúng cả hai — gõ lệch ra `hỏi`); **chỉ exit 0 mới làm**,
-   mã khác (kể cả lỗi lệnh) là không.
+   mã khác (kể cả lỗi lệnh) là không. Trên Git Bash (Windows), tên mở đầu bằng `/` (endpoint) bị đổi thành đường dẫn
+   Windows → đặt `MSYS_NO_PATHCONV=1` trước lệnh.
 2. **Dữ liệu tạo/dọn qua đường chính thức** (UI/API/lệnh của sản phẩm). Không chạm thẳng DB production.
    Staging chỉ khi SCOPE ghi cho phép.
 3. **Hướng ra ngoài**: email/SMS/push chỉ tới địa chỉ test; thanh toán chỉ sandbox; webhook trỏ endpoint

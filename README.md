@@ -418,8 +418,9 @@ chính/thay thế · R3 happy path + 1 ca abnormal — mọi REQ luôn có cả 
 
 Agent chỉ đưa bài học vào kho chung khi **bạn đồng ý** — kho chung không lẫn bài sai hoặc chỉ đúng cho một dự án.
 
-Kho chung đã có 15 checklist (form, đăng nhập/phân quyền/MFA/SSO, upload, API, ca bất thường, thanh toán, thông báo, realtime,
-tìm kiếm/danh sách, ngày giờ/lịch, dữ liệu cá nhân, a11y WCAG 2.2, CLI, job/dữ liệu, AI/LLM), đánh số từng mục để TC trích nguồn và 24 kiểu lỗi dev hay mắc.
+Kho chung đã có 16 checklist (form, đăng nhập/phân quyền/MFA/SSO, upload, API, ca bất thường, thanh toán, thông báo, realtime,
+tìm kiếm/danh sách, ngày giờ/lịch, dữ liệu cá nhân, a11y WCAG 2.2, CLI, job/dữ liệu, AI/LLM, so sánh trước / sau nâng cấp), đánh số
+từng mục để TC trích nguồn và 27 kiểu lỗi dev hay mắc.
 
 ## Cấu trúc
 

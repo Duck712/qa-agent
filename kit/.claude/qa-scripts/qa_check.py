@@ -1796,9 +1796,11 @@ def safe_words(s: str) -> tuple[str, ...]:
 
 
 def safe_strip(s: str) -> str:
-    """Bỏ dấu thanh / dấu phụ (đ → d) — chỉ dùng để tìm quy tắc cấm / hỏi GẦN GIỐNG: `tiêu tiền` → `tieu tien`."""
+    """Bỏ dấu thanh / dấu phụ (đ → d) và số 0 đứng đầu dãy số — chỉ dùng để tìm quy tắc cấm / hỏi GẦN GIỐNG:
+    `tiêu tiền` → `tieu tien`; `SCR08` → `scr8`."""
     t = unicodedata.normalize("NFD", s.replace("đ", "d").replace("Đ", "D"))
-    return unicodedata.normalize("NFC", "".join(c for c in t if unicodedata.category(c) != "Mn"))
+    t = unicodedata.normalize("NFC", "".join(c for c in t if unicodedata.category(c) != "Mn"))
+    return re.sub(r"(?<!\d)0+(?=\d)", "", t)
 
 
 def safe_parts(s: str) -> list[tuple[str, ...]]:
@@ -2385,7 +2387,8 @@ def cmd_an_toan(args: list[str]) -> int:
        có quy tắc `được` khớp mà cụ thể hơn nó — cụm từ dài hơn, hoặc cùng cụm từ nhưng quy tắc cấm / hỏi là đối tượng `*`.
     3. Ra `được` mà còn quy tắc cấm / hỏi GẦN GIỐNG (chưa khớp ở bước 1) → hỏi. Gần giống = cả đối tượng (hoặc `*`) lẫn thao
        tác (hoặc `*`) liên quan, so trên dạng bỏ dấu thanh, với từng phần của tên / cụm ghi gộp (`safe_parts`): thao tác —
-       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự nằm trong từ khác: test ⊂ tests, mail ⊂ email) hoặc
+       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự ở đầu từ khác: test ⊂ tests; từ ≥ 4
+       ký tự ở cuối từ khác: mail ⊂ email; số 0 đầu bỏ qua: SCR08 ≈ SCR8) hoặc
        chỉ khác viết liền / tách; tên — như thao tác, hoặc tên này nằm trong tên kia khi bỏ khoảng trắng (`Kho` ⊂ `Khoản
        vay` cũng hỏi).
     Tên / thao tác hỏi rỗng hoặc `*` → hỏi. File hỏng / có quy tắc sai dạng → hỏi."""
@@ -2395,7 +2398,8 @@ def cmd_an_toan(args: list[str]) -> int:
     show = lambda v: ", ".join(map(str, v)) if isinstance(v, list) else v
     sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # dãy b nằm liền trong a
 
-    pre = lambda x, w: x == w or (len(w) >= 3 and w in x)   # từ ≥ 3 ký tự nằm trong từ khác: test ⊂ tests, mail ⊂ email
+    pre = lambda x, w: (x == w or (len(w) >= 3 and x.startswith(w))      # đầu từ: test ⊂ tests, testing
+                        or (len(w) >= 4 and x.endswith(w)))              # cuối từ: mail ⊂ email
 
     def cover(a: tuple, b: tuple) -> bool:                       # mọi từ của b có trong a (không cần thứ tự, có thể chen từ)
         return bool(b) and all(any(pre(x, w) for x in a) for w in b)
@@ -2467,7 +2471,7 @@ def cmd_status() -> int:
     lessons = [r for r in lesson_rows() if r["state"] == "mới"]
     qa_md = read(QA / "QA.md")
     print(f"Workspace: {QA}")
-    print(f"Quy trình: {field(qa_md, 'Quy trình') or '(chưa ghi)'} · hồ sơ: {field(qa_md, 'Hồ sơ quy trình').split(' ')[0] or 'theo-tc'} · Việc tiếp theo: {field(qa_md, 'Việc tiếp theo') or '(chưa ghi)'}")
+    print(f"Quy trình: {field(qa_md, 'Quy trình') or '(chưa ghi)'} · hồ sơ: {(field(qa_md, 'Hồ sơ quy trình').split() or ['theo-tc'])[0]} · Việc tiếp theo: {field(qa_md, 'Việc tiếp theo') or '(chưa ghi)'}")
     for w in size_warnings():
         print(f"  ⚠ {w}")
     print(f"Target: {', '.join(target_types()) or '(chưa khai)'}")

@@ -64,10 +64,10 @@ def context_tokens(path: str) -> int:
 
 def handoff_note(q, payload: dict) -> str:
     raw = q.field(q.read(q.QA / "QA.md"), HANDOFF_KEY)
-    # "300.000" · "150000" · "200k" · "1,5 triệu" · "0 (tắt)" · "tắt"
+    # "300.000" · "150000" · "200k" · "200 nghìn" / "200 ngàn" · "1,5 triệu" · "0 (tắt)" · "tắt"
     if re.match(r"\s*(?:tắt|off)\b", raw, re.I):
         return ""
-    m = re.match(r"\s*(\d+(?:[.,]\d+)?)\s*(k|nghìn|triệu)(?!\w)", raw, re.I)
+    m = re.match(r"\s*(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn|triệu)(?!\w)", raw, re.I)
     if m:
         limit = int(float(m.group(1).replace(",", ".")) * (1_000_000 if m.group(2).lower() == "triệu" else 1000))
     else:
