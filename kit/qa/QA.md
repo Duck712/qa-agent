@@ -5,8 +5,11 @@
 ## Quy trình
 <!-- Đội đang làm theo quy trình nào và QA ghép việc ra sao (skill qa §3). Phiên sau đọc để biết việc tiếp theo. -->
 - Quy trình: 
+- Hồ sơ quy trình: theo-tc <!-- theo-tc · checklist-khach · so-sanh · kiem-lai-bug · kham-pha — skill qa §2; `status` đọc để không báo thiếu TC / run khi dự án không dùng -->
 - Mã ticket ngoài: <!-- vd Jira KAI-123, GitHub #45 — ghi vào trường Ticket: của TC/bug -->
 - Việc tiếp theo: 
+- Đơn vị việc & xong khi: <!-- vd "một màn: chạy đủ ca normal + abnormal, file kiểm sạch, review độc lập xong, đã bàn giao" — skill qa §1 luật 13 -->
+- Ngưỡng bàn giao (token): 150000 <!-- hook nhắc bàn giao + /clear khi ngữ cảnh phiên vượt ngưỡng, trước khi bị nén (skill qa §6); 0 = tắt -->
 - Ngôn ngữ bàn giao: vi <!-- vi · en · ja — tiêu đề cột khi `qa_check.py export`; nội dung tài liệu bàn giao agent dịch khi được nhờ (skill qa §1.8). File trong qa/ luôn tiếng Việt -->
 - Người chạy TC thủ công: <!-- ai nhận TC `Thực hiện: người` (vai/nhóm), gửi bằng chứng qua đâu — skill qa §7 -->
 

@@ -21,8 +21,9 @@ argument-hint: [tên đợt, vd "sprint 12" | "release 2.3"]
    người dùng cho biết hoặc đã quan sát; chỗ chưa biết để trống và đưa vào câu hỏi.
    Tự review bằng `qa-knowledge/scope-review.md` §1 trước khi trình.
 4. **Hỏi người dùng**, gom một lượt: điểm mơ hồ còn mở ở `ANALYSIS §5`, phạm vi đề xuất, mức rủi ro từng REQ, tiêu
-   chí đạt, tỉ lệ bốc mẫu soi bằng chứng (SCOPE §6), môi trường/tài khoản/cách tạo-dọn dữ liệu còn thiếu, quyền bảo mật/tải/DB. Mỗi câu kèm đề xuất + rủi ro.
+   chí đạt, tỉ lệ bốc mẫu soi bằng chứng (SCOPE §6), môi trường/tài khoản/cách tạo-dọn dữ liệu còn thiếu, quyền bảo mật/tải/DB, hồ sơ quy trình (skill qa §2 — ghi vào dòng `Hồ sơ quy trình:` của `QA.md`), các thao tác ngoài vùng test sẽ cần (`qa-targets` §3 mục 1). Mỗi câu kèm đề xuất + rủi ro.
    Ghi trả lời đúng một nơi: yêu cầu → cột `Trả lời` ANALYSIS §5 (gỡ `(chờ trả lời #n)` ở REQ/TC liên quan); quyết định
-   → DECISIONS.md. SCOPE §8 chỉ trỏ số tham chiếu.
+   → DECISIONS.md. SCOPE §8 chỉ trỏ số tham chiếu. Quyết định an toàn (đối tượng × thao tác → được / hỏi / cấm) ghi thêm
+   một quy tắc vào `qa/an-toan.json`, nguồn = số DECISIONS, trước khi chạy (khuôn quy tắc: `$comment` trong file).
 5. Người dùng đồng ý → điền mức R + ba dòng tiêu chí đúng con số họ chốt, `Trạng thái: CHỐT`, `Chốt bởi`, `Ngày
    chốt`; quyền đặc biệt → một dòng `DECISIONS.md` trích nguyên văn lời cho phép. Chưa đồng ý → giữ `NHÁP`, sửa theo góp ý, hỏi lại.

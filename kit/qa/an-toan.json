@@ -1,0 +1,44 @@
+{
+  "$comment": "Quyết định an toàn của dự án dạng máy đọc (file UTF-8). Mỗi quy tắc chỉ có các khoá: doi_tuong (một tên màn / endpoint / job, danh sách tên, hoặc * = mọi đối tượng), thao_tac (một cụm từ, hoặc * = mọi thao tác; nhiều thao tác → nhiều quy tắc), muc (được · hỏi · cấm), nguon (DECISIONS #n), ghi_chu; khoá mở đầu bằng $ là ghi chú. * chỉ đứng một mình, không viết lẫn trong tên / cụm (\"*, X\" — kể cả dấu sao toàn giác ＊ — là sai dạng). Quy tắc được phải ghi rõ tên đối tượng VÀ cụm thao tác (không *) — danh sách cho phép: chỉ ra được khi tên và cụm hỏi trùng đúng một quy tắc được, gõ lệch chỉ có thể ra hỏi. So theo dãy từ, bỏ qua hoa thường / dấu câu / kiểu bỏ dấu xoá = xóa, giữ dấu thanh. Quy tắc cấm / hỏi khớp khi tên trùng đúng (hoặc *) và cụm từ nằm liền trong thao tác hỏi (hoặc *). Khớp nhiều → mức chặt nhất, trừ quy tắc cấm / hỏi bị quy tắc được khớp mà cụ thể hơn thay (cụm từ dài hơn, hoặc cùng cụm nhưng quy tắc cấm / hỏi là đối tượng *); quy tắc có thao_tac * không bị thay. Ra được mà còn quy tắc cấm / hỏi gần giống → hỏi; gần giống = không dấu, viết liền, có từ chen giữa, đảo thứ tự, từ 3 ký tự ở đầu từ khác (api / apis), từ ≥ 4 ký tự ở bất kỳ đâu trong từ khác (mail / emails), số 0 đầu (SCR08 / SCR8), tên nằm trong nhau, một phần của tên / cụm ghi gộp. Do luật gần giống này, quy tắc cấm một từ ngắn (vd khoá) cũng làm thao tác có từ bắt đầu bằng nó (khoản) ra hỏi — ghi quy tắc cấm bằng cụm cụ thể để tránh. Không quy tắc nào khớp / file rỗng, hỏng, không phải UTF-8 / khoá lạ / quy tắc sai dạng / khoá lặp → hỏi. Mã thoát của `qa_check.py an-toan`: 0 được · 10 hỏi · 11 cấm. Khi nào phải tra: skill qa-targets §3 mục 1. DECISIONS vẫn là nơi ghi nguyên văn lời người dùng.",
+  "quy_tac": [
+    {
+      "doi_tuong": "*",
+      "thao_tac": "xoá dữ liệu có sẵn",
+      "muc": "hỏi",
+      "nguon": "mặc định kit",
+      "ghi_chu": "dữ liệu QA- do mình tạo thì xoá được"
+    },
+    {
+      "doi_tuong": "*",
+      "thao_tac": "gửi thông báo tới người thật",
+      "muc": "cấm",
+      "nguon": "mặc định kit (skill qa §1 luật 7)"
+    },
+    {
+      "doi_tuong": "*",
+      "thao_tac": "tiêu tiền thật",
+      "muc": "cấm",
+      "nguon": "mặc định kit (skill qa §1 luật 7)"
+    },
+    {
+      "doi_tuong": "*",
+      "thao_tac": "ghi thẳng DB production",
+      "muc": "cấm",
+      "nguon": "mặc định kit (skill qa §1 luật 7)"
+    },
+    {
+      "doi_tuong": "*",
+      "thao_tac": "load test",
+      "muc": "cấm",
+      "nguon": "mặc định kit (skill qa §1 luật 7)",
+      "ghi_chu": "SCOPE §7 cho phép (môi trường riêng) → thêm quy tắc tên riêng mức được cho đúng đối tượng, nguồn DECISIONS"
+    },
+    {
+      "doi_tuong": "*",
+      "thao_tac": "stress test",
+      "muc": "cấm",
+      "nguon": "mặc định kit (skill qa §1 luật 7)",
+      "ghi_chu": "SCOPE §7 cho phép (môi trường riêng) → thêm quy tắc tên riêng mức được cho đúng đối tượng, nguồn DECISIONS"
+    }
+  ]
+}

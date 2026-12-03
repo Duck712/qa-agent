@@ -29,3 +29,9 @@
 23. **Thông báo/sự kiện nhân đôi** cho một hành động (hai webhook, hai thông báo cùng phút).
 24. **Tài liệu tự mâu thuẫn**: AC, design, API doc nói ba kiểu → ghi thành điểm mơ hồ trước khi viết TC, đừng chọn đại.
 25. **Âm thầm đổi hoặc bỏ giá trị người dùng nhập**, không báo lỗi → so giá trị nhập với giá trị hiển thị ở từng ca normal, không chỉ xem có lỗi hay không. Khi so 2 bản (trước / sau nâng cấp), hai bản giống nhau chưa có nghĩa là đúng: lỗi cũ có sẵn ở cả hai vẫn lọt nếu tiêu chí chỉ là "giống nhau". (bài học từ dự án)
+26. **Một hành động sinh nhiều kết quả, chỉ kết quả đầu được kiểm** (một nút in hai báo cáo, lưu + gửi mail, ghi DB +
+    xuất file) → kết quả sau lỗi khi kết quả đầu không có dữ liệu hoặc lỗi. Đọc code / lệnh gọi máy chủ để biết một
+    hành động gọi những gì; kiểm từng kết quả, kể cả ca từng kết quả không có dữ liệu. Không chạy thật được → nêu rõ
+    nhánh chưa kiểm. (bài học từ dự án)
+27. **Ghi đúng ở màn ghi nhưng sai ở nơi dùng** (danh sách, báo cáo, màn / API khác, ô tự hiện tên, file xuất) → sau
+    mỗi thêm / sửa / xoá, kiểm ở ít nhất một nơi dùng dữ liệu đó, chỉ xem. (bài học từ dự án)

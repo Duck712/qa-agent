@@ -67,12 +67,19 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 5. **Bằng chứng bắt buộc** (skill `qa-evidence`). PASS/FAIL cần `qa/evidence/<run-id>/<TC-ID>/` không rỗng,
    đúng loại. Không chạy được → `BLOCKED` + lý do. Người dùng bảo bỏ → `SKIP` + DECISIONS. Lời "đã test"
    hay log/ảnh của dev không phải bằng chứng.
+   Thiếu dữ liệu / điều kiện để kiểm một mục → `BLOCKED` (chưa kiểm) kèm việc cần có để kiểm — **không bao giờ** ghi là
+   không áp dụng / N/A. "Không áp dụng" chỉ khi đối tượng thật sự không có trên sản phẩm. Mẫu của đội có cả cột "không
+   áp dụng" và "chờ / bảo lưu" → dùng cột chờ. (bài học từ dự án)
 6. **Tiêu chí đạt và mức rủi ro do người dùng chốt, trước khi chạy** (SCOPE §2, §6). Kit không có con số mặc định:
    chưa có thì đề xuất con số kèm lý do (rủi ro của đợt, số TC, tiền lệ của đội) và hỏi; chưa chốt thì run ra
    `CHƯA KẾT LUẬN`. Không nới tiêu chí sau khi thấy kết quả — muốn đổi thì người dùng quyết, ghi DECISIONS.
 7. **An toàn môi trường** (`qa-targets` §An toàn): tài khoản/dữ liệu test, bản ghi mang prefix
    `QA-<run-id>-`, không bắn thông báo tới người thật, không tiêu tiền thật, không chạm thẳng DB
    production, không load/stress trừ khi SCOPE khai môi trường riêng.
+   Quyết định an toàn của dự án (đối tượng × thao tác → được / hỏi / cấm) ghi thêm vào `qa/an-toan.json` để công cụ và
+   subagent tra bằng máy, không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn. Khi nào phải tra và cách tra:
+   `qa-targets` §3 mục 1.
+   Ghi quy tắc khi lập kế hoạch: `/qa-plan` bước 4.
 8. **Tiếng Việt có dấu**, giữ tiếng Anh cho ID (`REQ-`, `TC-`, `BUG-`), API path, lệnh, tên file. Đó là ngôn ngữ của
    file trong `qa/` (qa_check đọc tên trường tiếng Việt). **Bàn giao** bằng ngôn ngữ khác (`QA.md` dòng `Ngôn ngữ bàn
    giao:` — en/ja) → `qa_check.py export` xuất tiêu đề cột theo ngôn ngữ đó; nội dung (TC, quan điểm, bug, REPORT) chỉ dịch
@@ -88,15 +95,44 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    khi chạy theo checklist có sẵn thay cho TC. Chạy xong / sửa xong file giao nào → review **toàn bộ file đó + từng
    bằng chứng** theo `qa-knowledge/deliverable-review.md` (máy soát, số đếm, từng câu kết quả, **công thức**, evidence
    đúng / đủ / rõ đạt-lỗi, trình bày, quét ngang các file cùng loại) rồi mới báo, báo kèm kết quả review. Thiếu một
-   bước → chưa được báo xong. Tóm tắt / bàn giao quy trình cũng phải nêu đủ hai bước này.
+   bước → chưa được báo xong. Tóm tắt / bàn giao quy trình cũng phải nêu đủ hai bước này. Áp cả khi sửa công cụ, script,
+   luật / skill: trước khi báo xong có review độc lập đọc **toàn bộ** thay đổi (code + tài liệu + test), sửa rồi chạy lại
+   test (`deliverable-review.md` §4); báo kèm đã review phần nào. (bài học từ dự án: tự soát một mình hay sót)
+   **Mức chạy** mặc định `đủ`. `nhanh` chỉ khi người dùng nói rõ cho lượt đó (ghi DECISIONS) và kết quả ghi rõ là mức nhanh:
+   được bớt bộ abnormal mở rộng (ký tự lạ, tổ hợp) và ảnh chỉ chụp ca tiêu biểu — ca không chụp vẫn phải có bằng chứng
+   loại khác (log / response / số đo, luật 5); **không bớt** (trừ phần người dùng nói rõ): ca normal (đúng, biên, sai thường,
+   trống), ít nhất 1 ca abnormal mỗi item, mọi nút / phím, thao tác ghi đủ, review (vẫn soát toàn bộ file giao + mọi
+   bằng chứng đã có, chỉ không đòi thêm ảnh cho ca không chụp).
 11. **Người dùng đổi một luật → sửa ở mọi chỗ còn nói luật cũ**: tìm trong `QA.md`, file quy trình của công đoạn,
-   `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật <ngày>: …」, ghi DECISIONS,
+   `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật YYYY-MM-DD: …」, ghi DECISIONS,
    báo người dùng đã sửa ở đâu. Luật cũ còn sót trong bài học vẫn được đọc mỗi phiên → agent làm theo luật sai.
+   Luật đổi lần thứ 2 trở đi → **không chồng thêm câu「Cập nhật」**: viết lại thành **một câu hiện hành** (cuối câu ghi
+   số DECISIONS các lần đổi), bỏ câu cũ; lịch sử chỉ ở DECISIONS (`status` nhắc khi một bước / bài có ≥ 2 câu「Cập nhật」).
+   Một luật chỉ viết đầy đủ ở **một** nơi, nơi khác chỉ trỏ (vd `→ QUY-TRINH bước 9`) — chép hai nơi thì lần đổi sau sót một nơi.
 12. **Nhiều phiên cùng chạy trên một dự án** (chỉ áp khi có): số DECISIONS / BUGS = số lớn nhất + 1, **đọc ngay lúc ghi**;
    file chung chỉ thêm / thay đúng đoạn của mình, giữ kiểu xuống dòng, không ghi đè cả file. Đăng ký vào bảng 「Phiên đang
    chạy」 của `qa/TRANG-THAI.md` (phiên · việc · đối tượng · file đang sửa · giờ), xong thì xoá dòng; không nhận đối tượng /
    file phiên khác đang giữ. Việc **ghi dữ liệu** trên môi trường dùng chung chạy một mình trên môi trường đó, phiên khác chờ —
    dữ liệu đang đổi làm kết quả so sánh của phiên khác sai. Mỗi phiên chỉ xoá file tạm của mình; file tổng hợp một phiên một lúc.
+13. **Xong là dừng.** Mỗi đơn vị việc (một màn, một nhóm TC, một file, một bug) có **điều kiện xong** ghi ở `QA.md`
+   dòng `Đơn vị việc & xong khi:` (chưa có → đề xuất theo việc đang làm, hỏi người dùng **một lần**). Đạt → báo theo
+   luật 14 rồi dừng hoặc sang đơn vị tiếp đã được giao. Không tự lan sang việc chưa được nhờ (cập nhật file tổng hợp /
+   kế hoạch / bàn giao, dọn dữ liệu, sửa công cụ ngoài phạm vi) — thấy cần thì đề xuất trong báo cáo. Phần của chính
+   đơn vị việc, không tính là lan việc: ghi BUGS / DECISIONS / LESSONS, bàn giao theo §6, xoá file tạm của mình (§7). (bài học từ dự án)
+14. **Báo theo khuôn.** (1) Câu đầu là kết luận (xong / đạt / có lỗi / bị chặn) + căn cứ ngắn; (2) số liệu (bảng ngắn);
+   (3) đã review gì, sửa gì; (4) việc cần người dùng quyết, đánh số; (5) file đã đổi. Không kể lại từng thao tác —
+   chi tiết nằm trong file kết quả.
+15. **Không lãng phí ngữ cảnh.** Mọi thứ đưa vào phiên nằm lại và bị đọc lại ở mọi lượt sau; phiên quá dài thì bị nén, mất
+   chi tiết. Lãng phí = token không làm tăng chất lượng — tốn thêm để kiểm kỹ hơn thì không phải lãng phí.
+   - Lệnh có thể in dài (log, JSON, dump, test runner): lọc trước khi in — `grep` dòng lỗi / NG + `tail`; không chỉ `head`
+     (lỗi hay nằm ở cuối); luôn xem exit code và dòng tổng (lỗi không chứa từ khoá vẫn lộ ra). Công cụ tự viết in tóm tắt (§7).
+   - Script dùng lại → lưu thành file có tham số, ghi vào tờ tra lệnh; sửa file bằng Edit từng đoạn, không ghi lại cả file,
+     không dán nội dung file vào lệnh.
+   - File nhật ký lớn (DECISIONS, BUGS, RUNLOG, log): tra theo từ khoá (`qa_check.py decisions` / `bugs --for`, `grep`);
+     file đã đọc trong phiên không đọc lại trừ khi đã đổi hoặc ngữ cảnh đã bị nén (nén làm mất nội dung đã đọc); file chung
+     nhiều phiên cùng ghi → đọc lại đúng đoạn cần trước khi sửa hoặc dựa vào để kết luận.
+   - Bằng chứng: mỗi người xem mở mỗi file một lần; vòng sau theo `qa-evidence` §6.
+   - Đo trước / sau khi đổi cách làm: `qa_check.py tokens` (thước đo phụ; chất lượng là thước đo chính).
 
 ## 2. Danh mục việc QA
 
@@ -124,6 +160,11 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
 | 19 | **Rút bài học** | "có gì rút ra", "lần sau nhớ…" | Ghi `LESSONS.md` ngay khi gặp; bài học dùng chung được → hỏi người dùng rồi mới đưa vào `qa-knowledge` (§6) | `LESSONS.md`, `REPORT.md §Bài học` |
 
 Việc không có trong bảng → đề xuất cách làm theo tinh thần gần nhất, hỏi người dùng trước khi làm.
+
+**Hồ sơ quy trình** (`QA.md` dòng `Hồ sơ quy trình:`, hỏi người dùng ở `/qa-plan` bước 4; chưa hỏi thì giữ `theo-tc`): `theo-tc` (mặc định — quan điểm → TC → run) ·
+`checklist-khach` (chạy theo checklist / mẫu của khách thay TC, tiến độ theo file của đội) · `so-sanh` (kỳ vọng = bản cũ,
+`qa-knowledge/checklists/so-sanh-truoc-sau.md`) · `kiem-lai-bug` · `kham-pha`. `status` đọc dòng này để không báo thiếu
+TC / run khi dự án không dùng; luật chung (normal + abnormal, bằng chứng, review) áp cho mọi hồ sơ.
 
 **Chạy nhanh không cần scope đầy đủ**: người dùng nhờ "test giúp X" mà `SCOPE.md` chưa chốt → đề xuất phạm vi, môi
 trường và tiêu chí đạt (con số kèm lý do) và **hỏi**; người dùng đồng ý → ghi
@@ -189,8 +230,14 @@ Không đọc cả `qa/` một lượt — chỉ phần liên quan việc đang 
   nghĩ ra". Chạy sau khi viết/nhập bộ quan điểm hoặc TC, và khi `qa_check.py src` báo nguồn máy không mở được.
 
 Mọi prompt giao subagent kèm **bài học liên quan**: `python3 .claude/qa-scripts/qa_check.py lessons --for <target> <tính năng> <góc nhìn>`.
+Prompt giao việc gọn: đơn vị việc + đường dẫn + phần cần soát + luật / bài học đúng phạm vi; không dán nội dung file
+(subagent tự mở), không kèm nhận định của người làm. Đòi trả về theo khuôn của agent (danh sách lệch kèm căn cứ), không kể
+lại thao tác; subagent tra file lớn bằng lọc / từ khoá thay vì đọc cả file.
 
 Việc nhỏ (vài TC, một target) thì tự làm, không cần subagent.
+
+Đơn vị việc rủi ro cao: khi báo model / effort, đề xuất reviewer theo `qa-knowledge/techniques-judgement.md` §6 mục 7;
+người dùng chọn.
 
 Subagent **không hỏi người dùng được** — gặp điều chưa rõ thì dừng TC đó, trả về câu hỏi; phiên chính hỏi người
 dùng rồi giao lại. Phiên chính không tự trả lời thay người dùng.
@@ -205,10 +252,12 @@ Chi tiết (hai tầng dự án / kho chung, khi nào ghi / đọc, quy trình b
   `qa_check.py lessons --for <công đoạn / target>` đọc toàn văn trước khi làm việc thuộc phạm vi bài. Nói ra đang áp bài
   nào. Subagent không tự thấy bài học → phiên chính dán `lessons --for …` vào prompt giao việc.
 - Việc lặp dài (nhiều màn / nhiều nhóm TC trong một lượt): phiên chạy lâu thì ngữ cảnh đầy, bị nén, chi tiết đã bàn và luật đã đọc
-  có thể mất → cuối lượt dễ làm ẩu. Xong mỗi đơn vị (hỏi người dùng độ lớn đơn vị một lần, ghi DECISIONS): ghi mục 「Lượt đang
+  có thể mất → cuối lượt dễ làm ẩu. Xong mỗi đơn vị (độ lớn đơn vị: dòng `Đơn vị việc & xong khi:` ở `QA.md`, luật 13): ghi mục 「Lượt đang
   chạy」 của `qa/TRANG-THAI.md` (đơn vị đã xong + kết quả, chỗ cần người dùng xem, đơn vị tiếp, câu hỏi chờ, lời dặn chưa thành
   luật, việc dở); soát mọi điều người dùng quyết trong chat đã vào DECISIONS, bug đã vào BUGS; nhắn người dùng gõ `/clear` rồi
-  bảo chạy tiếp (agent không tự xoá được). Phiên mới đọc mục đó + luật của công đoạn trước khi làm tiếp.
+  bảo chạy tiếp (agent không tự xoá được). Phiên mới đọc mục đó + luật của công đoạn trước khi làm tiếp; tra DECISIONS /
+  BUGS theo từ khoá, không đọc lại cả file nhật ký. Hook `hook_prompt` nhắc bàn giao khi ngữ cảnh phiên vượt `QA.md` dòng
+  `Ngưỡng bàn giao (token):` — để kịp bàn giao trước khi bị nén.
 - Giữ gọn phần nạp đầu phiên: hook có trần ký tự, quy trình dài quá thì **các bước cuối bị cắt**, agent không thấy. Quy trình
   bắt buộc của công đoạn dài → `QA.md` giữ luật an toàn toàn văn + 1 câu luật mỗi bước, toàn văn sang file riêng (vd
   `qa/QUY-TRINH-<công đoạn>.md`), bước đầu công đoạn bắt đọc toàn văn trước mọi việc thuộc công đoạn; giữ nguyên số bước.
@@ -229,5 +278,9 @@ tự động (việc 12), giao hoặc nhận kết quả TC `Thực hiện: ngư
 - TC `Thực hiện: người`: người dùng quyết; agent không tự chấm thay — ghi đúng kết quả người làm báo, thiếu bằng chứng
   thì hỏi lại hoặc `BLOCKED`.
 - Công cụ tự viết cho dự án: dài (vài trăm dòng trở lên) → có tờ tra lệnh ngắn (lệnh, khuôn file đầu vào) để đọc thay mã
-  nguồn; sửa công cụ thì sửa tờ cùng lúc. Sửa công cụ đang dùng hằng ngày → chạy kiểm hồi quy đủ các loại bước trên
+  nguồn; sửa công cụ thì sửa tờ cùng lúc. Đầu ra mặc định là **tóm tắt**: đếm OK / NG, liệt kê **đủ mọi**
+  dòng NG / lỗi / lệch (chỉ gộp dòng OK), chi tiết ghi ra file để tra (§1 luật 15). Sửa công cụ đang dùng hằng ngày → chạy kiểm hồi quy đủ các loại bước trên
   đối tượng chỉ xem trước khi dùng lại.
+- File tạm của một phiên / một lần chạy (cấu hình target, kết quả trung gian, script thử) để ở thư mục tạm ngoài `qa/`;
+  buộc phải nằm trong `qa/` thì đặt tên `tmp-…` và xoá khi xong — `status` báo file `tmp-` còn sót. Nhiều phiên: chỉ xoá file
+  của mình.

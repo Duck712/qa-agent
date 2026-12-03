@@ -24,7 +24,7 @@ RUNTIME = {"qa/TRACE.md", "TRACE.md", "qa/.env", "qa/API-SURFACE.md", "cham.md",
 WORKSPACE = {"QA.md", "ANALYSIS.md", "SCOPE.md", "BUGS.md", "DECISIONS.md", "LESSONS.md", "TRACE.md"}
 SCRIPTS = {"qa_check.py", "pairwise.py", "gen_matrix_tc.py", "guard_evidence.py", "guard_readonly.py", "hook_session.py",
            "hook_prompt.py"}
-QA_CHECK_CMDS = {"status", "tc", "select", "new-run", "run", "trace", "release", "vp", "src", "export", "import", "lessons", "decisions"}
+QA_CHECK_CMDS = {"status", "tc", "select", "new-run", "run", "trace", "release", "vp", "src", "export", "import", "lessons", "decisions", "bugs", "xem", "tokens", "an-toan"}
 
 
 def sections(path: Path) -> set[str]:
@@ -32,6 +32,11 @@ def sections(path: Path) -> set[str]:
 
 
 def main() -> int:
+    for st in (sys.stdout, sys.stderr):              # console không phải UTF-8 (cp1252, `python -I`) → không crash vì dấu
+        try:
+            st.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     proj = Path(sys.argv[1]).resolve()
     cl = proj / ".claude"
     skills = cl / "skills"

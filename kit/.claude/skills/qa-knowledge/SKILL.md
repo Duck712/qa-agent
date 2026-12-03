@@ -5,7 +5,7 @@ description: >
   cầu, INVEST, Given–When–Then, từ yếu, đọc theo góc nhìn, yêu cầu ngầm ISO 25010, example mapping, rủi ro, phân
   tích ảnh hưởng), checklist theo đối tượng (form, đăng nhập/phân quyền/MFA/SSO, dữ liệu cá nhân, a11y WCAG 2.2,
   upload, API, ca bất thường, thanh toán, thông báo, realtime/chat/gọi, tìm kiếm/danh sách/export, ngày giờ/
-  lịch), checklist theo loại target (CLI, job/pipeline dữ liệu, AI/LLM), danh sách lỗi dev hay mắc
+  lịch, so sánh trước / sau nâng cấp), checklist theo loại target (CLI, job/pipeline dữ liệu, AI/LLM), danh sách lỗi dev hay mắc
   (bug-patterns), mẹo nghề (khám phá có kỷ luật, viết bug, soi yêu cầu mơ hồ, cắt phạm vi, viết báo cáo) và
   bảng thuật ngữ Việt – Anh (ISTQB) – Nhật (JSTQB) cho tài liệu gửi khách.
   Nạp skill này khi phân tích tài liệu tìm lỗ hổng, khi viết/review test case, khi đóng vai qa-tester để
@@ -37,6 +37,7 @@ description: >
 | `checklists/cli.md` | Target `cli` |
 | `checklists/batch-data.md` | Target `batch` — job, ETL, pipeline |
 | `checklists/ai-llm.md` | Target `ai` — chatbot, tóm tắt, phân loại, agent |
+| `checklists/so-sanh-truoc-sau.md` | Kiểm thử so sánh bản cũ ↔ bản mới: nâng cấp hạ tầng / OS / DB / framework, chuyển hệ thống, refactor không đổi chức năng |
 | `analysis-review.md` | **Phân tích & review tài liệu**: tiêu chí chất lượng yêu cầu, INVEST, Given–When–Then, từ yếu, đọc theo góc nhìn, yêu cầu ngầm ISO 25010, example mapping, mô hình hoá, rủi ro, phân tích ảnh hưởng |
 | `deliverable-review.md` | **Bắt buộc** mỗi lần chạy xong / sửa xong file giao: độ phủ normal + abnormal, review toàn bộ file (số đếm, câu kết quả, công thức, trình bày) + từng evidence |
 | `scope-review.md` | **Review kế hoạch / SCOPE** — phạm vi, chạy được, kết luận được |

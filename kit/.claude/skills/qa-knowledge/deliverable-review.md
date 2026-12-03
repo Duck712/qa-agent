@@ -8,14 +8,27 @@
 > Tự review chưa đủ: người làm dễ bỏ qua lỗi của chính mình, kiểu hay gặp là viết quá điều đã test. Sau khi tự review, gọi
 > `qa-deliverable-check` (skill `qa` §5) rồi mới báo. (bài học từ dự án)
 
+## 0. Khi ghi file giao bằng script
+1. Chép bản hiện tại ra thư mục tạm trước khi ghi.
+2. So giờ sửa của file với lần ghi gần nhất của mình: mới hơn → người dùng đã mở / sửa → hỏi trước khi ghi đè.
+   File đang mở bởi chương trình khác → dừng, nhắc người dùng đóng.
+3. File có biểu đồ / định dạng mà thư viện ghi làm mất → sửa trực tiếp phần dữ liệu ô (XML) thay vì lưu lại cả file.
+4. Ô chữ: xem §2 mục 5 (không bắt đầu bằng `=`).
+5. Ghi xong mở lại, đọc lại đúng các ô vừa ghi, rồi review theo §1–§2. (bài học từ dự án)
+
 ## 1. Trước khi review — độ phủ đã đủ chưa
 - [ ] **Mọi item trong phạm vi có case normal + abnormal** đã chạy thật — ô nhập, ô chọn, nút, phím tắt, tìm kiếm,
       điều kiện lọc / in / xuất, danh sách. Normal: giá trị đúng, biên, trống, ≥ 2 bộ có dữ liệu + 1 bộ không dữ liệu.
       Abnormal: sai định dạng, ký tự lạ (toàn giác, khoảng trắng đầu/cuối, emoji, thẻ HTML, chuỗi kiểu SQL), thiếu một
       nửa điều kiện (chỉ có "từ" hoặc "đến"), giá trị ngoài miền (`checklists/form-input.md`, `checklists/abnormal.md`).
       Kể cả khi đội không viết TC mà chạy theo checklist có sẵn. Ca nào ngoài đặc tả → vẫn theo skill `qa` §1 luật 2.
+      Run ghi mức `nhanh` (có DECISIONS) → soát theo skill qa §1 luật 10: phần được bớt không tính là lệch.
 - [ ] Kết quả ghi trong file nói được cả hai phía: normal ra sao, abnormal ra sao (thông báo lỗi, chặn nhập, cắt
       chữ…) — không chỉ "OK".
+- [ ] Mục ghi "không áp dụng" — đối tượng thật sự không có? Có đối tượng mà thiếu dữ liệu → đổi thành BLOCKED / chờ,
+      nêu việc cần để kiểm (skill `qa` §1 luật 5).
+- [ ] Hành động có nhiều kết quả (nhánh trong code, nhiều lệnh gọi máy chủ) → đã kiểm từng kết quả; chưa kiểm được
+      nhánh nào thì nêu trong file kết quả (`bug-patterns.md` mục 26). Đã thêm / sửa / xoá → đã kiểm ở nơi dùng dữ liệu (mục 27).
 
 ## 2. Tiêu chí review file
 1. **Máy soát trước.** Dự án có script kiểm file (vd lệnh `check`) → chạy, phải sạch. Chưa có mà file giao lặp lại
@@ -46,3 +59,19 @@
 ## 3. Báo
 - Báo kết quả review **cùng lúc** với kết quả test: đã soát gì, sửa gì, còn gì chờ người dùng quyết.
 - Thiếu một mục ở §1 hoặc §2 → chưa được báo việc đó là xong.
+
+## 4. Review độc lập nhiều vòng
+Áp cho vòng review **độc lập** (subagent); người làm tự soát sau mỗi lần sửa vẫn theo skill qa luật 10.
+- Trước vòng 1: tự soát theo danh sách lỗi hay gặp — `lessons --for "review file test" <đơn vị / target>` (bài học
+  `máy không chặn được` có Phạm vi áp `review file test`, cùng bài riêng của đơn vị) và lệch của các đơn vị trước; chụp có
+  khoanh ngay từ đầu để khỏi chụp lại.
+- Vòng sau chỉ soát **phần đã sửa** + phần liên quan; soát lại toàn bộ khi sửa ≥ 5 lệch **hoặc** sửa đụng số đếm / tổng /
+  phần dùng chung. Bằng chứng: theo `qa-evidence` §6.
+- Từ vòng 2 chỉ còn lệch chính tả / trình bày / ảnh → sửa xong là đóng, không chạy thêm vòng (sửa câu kết quả, số đếm,
+  kết luận → vẫn thêm vòng cho phần đó); ảnh chụp lại người làm vẫn mở xem trước khi đóng.
+- Lệch không sửa (không đồng ý) → bảng「Lệch chưa sửa」 kèm lý do, đưa người dùng duyệt.
+- Mức chạy `nhanh` (skill qa luật 10) vẫn review. (bài học từ dự án)
+- Prompt mọi vòng sau (mọi mức chạy) nêu số vòng, danh sách đã sửa, sổ xem ảnh riêng của reviewer.
+- Thay đổi công cụ / script / luật (không phải file kết quả test): reviewer đọc **toàn bộ** diff, không bốc mẫu — tìm lỗi
+  logic, ca biên, mâu thuẫn với luật cũ, tham chiếu hỏng, test còn thiếu; người làm kiểm lại từng điểm trên code trước khi
+  sửa (reviewer có thể nhầm), mỗi lỗi sửa kèm một ca test, chạy lại toàn bộ test. Còn sửa đụng logic → thêm một vòng.

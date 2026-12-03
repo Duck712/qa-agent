@@ -34,7 +34,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE / "kit"
-VERSION = "3.0.0"
+VERSION = "3.3.0"
 PLAYWRIGHT_MCP_VERSION = "0.0.82"
 MOBILE_MCP_VERSION = "1.0.4"
 KIT_DIRS = ["commands", "agents", "skills", "qa-scripts"]
@@ -112,6 +112,9 @@ def migrate_notes(proj: Path) -> list[str]:
     if qm.is_file() and "Ngôn ngữ bàn giao" not in qm.read_text(encoding="utf-8", errors="replace"):
         out.append("qa/QA.md bản cũ: chưa có dòng `- Ngôn ngữ bàn giao:` và `- Người chạy TC thủ công:` dưới §Quy trình — "
                    "thêm theo kit/qa/QA.md (thiếu thì xuất CSV tiếng Việt)")
+    if qm.is_file() and "Hồ sơ quy trình" not in qm.read_text(encoding="utf-8", errors="replace"):
+        out.append("qa/QA.md bản cũ: chưa có dòng `- Hồ sơ quy trình:`, `- Đơn vị việc & xong khi:`, `- Ngưỡng bàn giao (token):` "
+                   "dưới §Quy trình — thêm theo kit/qa/QA.md (thiếu thì: hồ sơ theo-tc, ngưỡng nhắc bàn giao 150000)")
     les = qa / "LESSONS.md"
     if les.is_file() and "Phạm vi áp" not in les.read_text(encoding="utf-8", errors="replace"):
         out.append("qa/LESSONS.md bản cũ: chưa có cột `Phạm vi áp` (lessons --for coi mọi bài là chung) — thêm cột cuối bảng nếu cần")
@@ -292,6 +295,11 @@ def merge_mcp(path: Path, ctx: dict, dry: bool, log: list, old_mcp: dict) -> dic
 
 
 def main() -> int:
+    for st in (sys.stdout, sys.stderr):              # console không phải UTF-8 (cp1252, chạy `python -I`) → không crash vì dấu
+        try:
+            st.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description="Cài bộ qa-agent vào một dự án")
     ap.add_argument("project")
     ap.add_argument("--name", help="tên sản phẩm (mặc định: tên thư mục)")
