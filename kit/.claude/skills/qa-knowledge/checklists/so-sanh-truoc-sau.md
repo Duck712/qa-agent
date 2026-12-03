@@ -6,8 +6,8 @@
 ## 1. Chuẩn bị
 - Hai bản chạy **cùng điều kiện**: cùng dữ liệu (kiểm hai môi trường đã đồng bộ dữ liệu trước khi so), cùng tài khoản /
   quyền, cùng tham số, gần cùng thời điểm. Ghi version / build của cả hai bên.
-- Thao tác **ghi** dữ liệu làm ở cả hai bên, cùng giá trị, tiền tố `QA-`; trên môi trường dùng chung thì chạy **một mình**
-  (phiên khác đang so sẽ thấy dữ liệu đổi giữa chừng). Thao tác ghi để **cuối** đơn vị việc, sau phần chỉ xem.
+- Thao tác **ghi** dữ liệu làm ở cả hai bên, cùng giá trị, tiền tố `QA-`; môi trường dùng chung → skill qa §1 luật 12.
+  Thao tác ghi để **cuối** đơn vị việc, sau phần chỉ xem.
 - Hỏi người dùng một lần: so những gì (dữ liệu, bố cục, thời gian xử lý, file xuất…), lệch kiểu nào chấp nhận được.
 
 ## 2. So gì

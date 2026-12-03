@@ -57,7 +57,7 @@ Một sản phẩm thường có nhiều target (web + api + mobile) — mỗi t
    dữ liệu của người khác. Thấy dữ liệu người thật → chụp bằng chứng (che dữ liệu cá nhân), dừng, báo S1.
    **Quyết định an toàn riêng của dự án** nằm ở `qa/an-toan.json` (đối tượng × thao tác → được / hỏi / cấm). **Luôn tra,
    kể cả trên dữ liệu mang prefix**, khi: làm trên đối tượng có quy tắc tên riêng trong file, hoặc thao tác trùng cụm từ
-   của một quy tắc trong file (kể cả quy tắc `*`). Cũng tra trước thao tác ngoài vùng test (đụng dữ liệu có sẵn, gửi ra
+   của một quy tắc trong file (kể cả quy tắc có `doi_tuong: *`). Cũng tra trước thao tác ngoài vùng test (đụng dữ liệu có sẵn, gửi ra
    ngoài, in / chạy thật, xử lý hàng loạt, không hoàn tác được). Ngoài các trường hợp đó, dữ liệu mang prefix của mình
    làm theo mục này, không cần tra. Cách tra:
    `python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <cụm thao tác>` — tên đối tượng và cụm thao tác đúng như

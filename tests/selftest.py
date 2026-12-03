@@ -1067,6 +1067,24 @@ def main() -> int:
     check("`a.png`" not in r.stdout and "`c.png`" not in r.stdout and "chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): 4" in r.stdout,
           "xem: dòng sổ cuối của mỗi file thắng (sai rồi đúng → thôi mở lại); `—` làm dấu ngăn được", r.stdout)
     check(q("xem", str(ev), "--so").returncode == 2, "xem: `--so` thiếu đường dẫn → báo cách gọi (không lặng lẽ dùng sổ của người làm)", "")
+    lk = ev / "khoa.png"
+    lk.write_bytes(b"x" * 64)
+    if os.name == "nt":
+        import msvcrt
+        fh = open(lk, "r+b")
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 64)
+    else:
+        os.chmod(lk, 0)
+    try:
+        blocked = os.name == "nt" or not os.access(lk, os.R_OK)
+        r = q("xem", str(ev))
+        check(not blocked or "KHÔNG ĐỌC ĐƯỢC `khoa.png`" in r.stdout, "xem: file đang bị khoá → liệt kê KHÔNG ĐỌC ĐƯỢC (mở tay)", r.stdout)
+    finally:
+        if os.name == "nt":
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 64)
+            fh.close()
+        else:
+            os.chmod(lk, 0o644)
     shutil.rmtree(ev)
     r = run([sys.executable, "-c", "import sys; sys.path.insert(0, '.claude/qa-scripts'); import qa_check as q; "
              "own = q.QA / 'evidence' / 'r-xem' / 'TC-X'; own.mkdir(parents=True); (own / '_xem.md').write_text('x'); "
@@ -1189,6 +1207,10 @@ def main() -> int:
     at_rules(("*", "xoá", "cấm", "#1"), ("X", "xoá bản nháp", "được", "#2"))
     check(at_rc("X", "xoá bản nháp") == 0 and at_rc("Y", "xoá bản nháp") == 11,
           "an-toan: quy tắc được tên riêng, cụm dài hơn thay quy tắc * cấm — chỉ cho đúng tên đó", "")
+    at_rules((["*", "B"], "xoá", "cấm", "#1"), ("A", "xoá", "được", "#2"))
+    check(at_rc("A", "xoá") == 0, "an-toan: quy tắc cấm `[*, B]` với tên A là phần `*` → quy tắc được của A (cùng cụm) thay", "")
+    at_rules((["*", "A"], "xoá", "cấm", "#1"), ("A", "xoá", "được", "#2"))
+    check(at_rc("A", "xoá") == 11, "an-toan: quy tắc cấm `[*, A]` có tên A → cùng tên, cùng cụm → cấm thắng", "")
     at_rules(("*", "gửi thông báo tới người thật", "cấm", "#1"), ("MAN-04", "gửi thông báo tới người thật nhóm test", "được", "#3"),
              ("*", "xoá dữ liệu có sẵn", "hỏi", "#4"), ("MAN-04", "xoá dữ liệu có sẵn QA", "được", "#5"),
              ("Kho", "xoá dữ liệu", "cấm", "#6"), ("Kho", "xoá dữ liệu QA", "được", "#7"))
@@ -1263,6 +1285,11 @@ def main() -> int:
     check(at_rc("X", "xem") == 10 and "UTF-8" in q("status").stdout, "an-toan: file không phải UTF-8 → hỏi + status báo", "")
     at_rules({"doi_tuong": "X", "thao_tac": "in", "muc": "được", "$ghi": "ghi chú riêng"})
     check(at_rc("X", "in") == 0 and "an-toan.json" not in q("status").stdout, "an-toan: khoá ghi chú `$…` trong quy tắc được nhận", "")
+    at.unlink()
+    check(at_rc("X", "in") == 10 and "an-toan.json" not in q("status").stdout,
+          "an-toan: chưa có file → không quy tắc nào (hỏi), status không báo lỗi", "")
+    at.write_text("\ufeff" + json.dumps({"quy_tac": [{"doi_tuong": "X", "thao_tac": "in", "muc": "được"}]}), encoding="utf-8")
+    check(at_rc("X", "in") == 0 and "an-toan.json" not in q("status").stdout, "an-toan: file có BOM (Notepad / PowerShell) vẫn đọc được", "")
     at.write_text("{hỏng", encoding="utf-8")
     check(at_rc("MAN-01", "in") == 10 and "an-toan.json không đọc được" in q("status").stdout, "an-toan: file hỏng → hỏi + status nhắc", "")
     at.write_text(at_keep, encoding="utf-8")
@@ -1382,6 +1409,9 @@ def main() -> int:
     r = q("status")
     check("bước 3 có ≥ 2 câu「Cập nhật」" in r.stdout and "bước 4" not in r.stdout,
           "status: bước quy trình có ≥ 2 câu「Cập nhật」(kể cả dòng nối) → nhắc viết lại 1 câu; 1 câu → im", r.stdout)
+    qa_md.write_text(qa0.replace("\n## Nguồn tài liệu", "\n3. Mỗi màn: chụp. Cập nhật 01/09/2026: thêm ca trống. Cập nhật 2026-9-2: bỏ.\n"
+                                 "\n## Nguồn tài liệu", 1))
+    check("bước 3 có ≥ 2 câu「Cập nhật」" in q("status").stdout, "status: câu「Cập nhật」ghi ngày dd/mm/yyyy hay thiếu số 0 vẫn được đếm", "")
     qa_md.write_text(qa0)
     les.write_text(les0)
     stx = json.loads((vp / ".claude/settings.json").read_text())

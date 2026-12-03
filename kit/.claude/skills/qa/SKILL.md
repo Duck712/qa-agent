@@ -104,7 +104,7 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    trống), ít nhất 1 ca abnormal mỗi item, mọi nút / phím, thao tác ghi đủ, review (vẫn soát toàn bộ file giao + mọi
    bằng chứng đã có, chỉ không đòi thêm ảnh cho ca không chụp).
 11. **Người dùng đổi một luật → sửa ở mọi chỗ còn nói luật cũ**: tìm trong `QA.md`, file quy trình của công đoạn,
-   `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật <ngày>: …」, ghi DECISIONS,
+   `LESSONS.md` (và tờ hướng dẫn / chú thích công cụ nếu liên quan), sửa hoặc thêm câu 「Cập nhật YYYY-MM-DD: …」, ghi DECISIONS,
    báo người dùng đã sửa ở đâu. Luật cũ còn sót trong bài học vẫn được đọc mỗi phiên → agent làm theo luật sai.
    Luật đổi lần thứ 2 trở đi → **không chồng thêm câu「Cập nhật」**: viết lại thành **một câu hiện hành** (cuối câu ghi
    số DECISIONS các lần đổi), bỏ câu cũ; lịch sử chỉ ở DECISIONS (`status` nhắc khi một bước / bài có ≥ 2 câu「Cập nhật」).

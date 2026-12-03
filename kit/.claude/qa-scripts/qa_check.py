@@ -26,7 +26,7 @@
     python3 .claude/qa-scripts/qa_check.py bugs [<mã> …] [--for <từ khoá…>] [--full]
                                                                   tra bug (tiêu đề + trạng thái; --full cả khối) — thay cho đọc cả BUGS.md
     python3 .claude/qa-scripts/qa_check.py xem <thư mục bằng chứng> [--so <sổ xem>]
-                                                                  file bằng chứng cần mở ở vòng soát này (mới / đã đổi / sổ ghi sai / mất) — file chưa đổi khỏi mở lại
+                                                                  file bằng chứng cần mở ở vòng soát này (mới / đã đổi / sổ ghi sai / mất / không đọc được) — file chưa đổi khỏi mở lại
     python3 .claude/qa-scripts/qa_check.py tokens [<thư mục log>] [--since YYYY-MM-DD]
                                                                   đo ngữ cảnh / lãng phí token từ log phiên Claude Code (so trước / sau cải tiến)
     python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <thao tác>
@@ -1887,7 +1887,7 @@ def tone(s: str) -> str:
         s = s.replace(a, b)
     return s
 LAYER_MAX = 1               # một bước quy trình / bài học có nhiều hơn số câu 「Cập nhật <ngày>」 này → nhắc viết lại 1 câu hiện hành
-LAYER_RE = re.compile(r"Cập nhật \d{4}-\d{2}-\d{2}")
+LAYER_RE = re.compile(r"Cập nhật (?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{4})")
 LESSON_TOO_LONG = 1500      # bài dài hơn → thường đã gộp nhiều lần thành sổ luật: luật chuyển vào quy trình, bài giữ việc cần làm
 LESSON_MACHINE = "đã áp (máy chặn"   # bài đã có phép kiểm bằng máy giữ → không nạp đầu phiên nữa (vẫn có trong `lessons --for`)
 FIELD_LONG = 1500           # dòng `- Khoá: …` của QA.md dài hơn → nhắc chuyển lịch sử sang RUNLOG / DECISIONS
@@ -1986,7 +1986,8 @@ def size_warnings() -> list[str]:
         out.append(f"QA.md §{PROC_SECTION} dài {len(proc)} ký tự (> {PROC_WARN}) — nạp toàn văn mỗi phiên, vượt trần hook thì các bước "
                    "cuối bị cắt; rút gọn: 1 câu luật mỗi bước, toàn văn sang file riêng / bài học (`lessons --for`)")
     active = [r for r in lesson_rows() if not r["state"].startswith(LESSON_DONE)]
-    longs = [r for r in active if len(plain(r["text"])) > LESSON_LONG and not r["text"].lstrip().startswith("**")]
+    loaded = [r for r in active if not r["state_full"].startswith(LESSON_MACHINE)]   # đúng bộ lọc của lessons_brief
+    longs = [r for r in loaded if len(plain(r["text"])) > LESSON_LONG and not r["text"].lstrip().startswith("**")]
     if longs:
         out.append(f"{len(longs)} bài học dài > {LESSON_LONG} ký tự chưa mở đầu bằng **tiêu đề** ({', '.join(r['day'] for r in longs[:6])}"
                    f"{'…' if len(longs) > 6 else ''}) — thêm tiêu đề in đậm ngắn để đầu phiên hiện đúng ý")
@@ -2022,7 +2023,7 @@ def size_warnings() -> list[str]:
     if tmp:
         out.append(f"{len(tmp)} file tạm còn sót trong qa/ ({', '.join(tmp[:5])}{'…' if len(tmp) > 5 else ''}) — xoá file của "
                    "mình sau khi xong (skill qa §7); dễ chạy nhầm file của lần trước")
-    total = sum(len(r["text"]) for r in active)
+    total = sum(len(r["text"]) for r in loaded)
     if not proc and total > 20000:
         out.append(f"bài học đang hiệu lực nạp toàn văn ~{total // 1000}KB mỗi phiên — gom các bước bắt buộc của công đoạn "
                    f"lặp lại vào QA.md §{PROC_SECTION} (hỏi người dùng), đầu phiên chỉ còn tiêu đề bài học")
@@ -2210,7 +2211,8 @@ IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
 
 def cmd_xem(args: list[str]) -> int:
     """File bằng chứng nào cần mở ở vòng soát này: so hash mọi file trong <thư mục> (trừ sổ `_xem*`) với sổ xem, liệt kê
-    file MỚI / ĐÃ ĐỔI, file mà dòng sổ cuối ghi khác `đúng / ok / đạt` (luôn mở lại), file có trong sổ đã MẤT.
+    file MỚI / ĐÃ ĐỔI, file mà dòng sổ cuối ghi khác `đúng / ok / đạt` (luôn mở lại), file có trong sổ đã MẤT, file KHÔNG
+    ĐỌC ĐƯỢC (đang bị khoá — mở tay).
     Hash chỉ để biết "ảnh chưa đổi từ lần xem trước" — KHÔNG dùng để kết luận đạt / lỗi (skill qa-evidence §6)."""
     if not args or args[0].startswith("--"):
         print("cách gọi: xem <thư mục bằng chứng> [--so <sổ xem>]", file=sys.stderr)
