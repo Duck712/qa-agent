@@ -8,6 +8,14 @@
 > Tự review chưa đủ: người làm dễ bỏ qua lỗi của chính mình, kiểu hay gặp là viết quá điều đã test. Sau khi tự review, gọi
 > `qa-deliverable-check` (skill `qa` §5) rồi mới báo. (bài học từ dự án)
 
+## 0. Khi ghi file giao bằng script
+1. Chép bản hiện tại ra thư mục tạm trước khi ghi.
+2. So giờ sửa của file với lần ghi gần nhất của mình: mới hơn → người dùng đã mở / sửa → hỏi trước khi ghi đè.
+   File đang mở bởi chương trình khác → dừng, nhắc người dùng đóng.
+3. File có biểu đồ / định dạng mà thư viện ghi làm mất → sửa trực tiếp phần dữ liệu ô (XML) thay vì lưu lại cả file.
+4. Ô chữ: xem §2 mục 5 (không bắt đầu bằng `=`).
+5. Ghi xong mở lại, đọc lại đúng các ô vừa ghi, rồi review theo §1–§2. (bài học từ dự án)
+
 ## 1. Trước khi review — độ phủ đã đủ chưa
 - [ ] **Mọi item trong phạm vi có case normal + abnormal** đã chạy thật — ô nhập, ô chọn, nút, phím tắt, tìm kiếm,
       điều kiện lọc / in / xuất, danh sách. Normal: giá trị đúng, biên, trống, ≥ 2 bộ có dữ liệu + 1 bộ không dữ liệu.
