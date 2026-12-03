@@ -34,7 +34,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE / "kit"
-VERSION = "3.3.0"
+VERSION = "3.3.1"
 PLAYWRIGHT_MCP_VERSION = "0.0.82"
 MOBILE_MCP_VERSION = "1.0.4"
 KIT_DIRS = ["commands", "agents", "skills", "qa-scripts"]

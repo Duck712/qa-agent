@@ -74,4 +74,14 @@
 - Prompt mọi vòng sau (mọi mức chạy) nêu số vòng, danh sách đã sửa, sổ xem ảnh riêng của reviewer.
 - Thay đổi công cụ / script / luật (không phải file kết quả test): reviewer đọc **toàn bộ** diff, không bốc mẫu — tìm lỗi
   logic, ca biên, mâu thuẫn với luật cũ, tham chiếu hỏng, test còn thiếu; người làm kiểm lại từng điểm trên code trước khi
-  sửa (reviewer có thể nhầm), mỗi lỗi sửa kèm một ca test, chạy lại toàn bộ test. Còn sửa đụng logic → thêm một vòng.
+  sửa (reviewer có thể nhầm), mỗi lỗi sửa kèm một ca test, chạy lại toàn bộ test. Còn sửa đụng logic → thêm một vòng
+  (tới vòng cuối đã chốt — gạch dưới).
+- Lỗi **cùng loại** lặp ≥ 2 vòng → dừng vá từng ca, xem lại thiết kế: thêm luật đoán ý để vá thì mỗi lần vá mở chỗ hở
+  mới, review không hội tụ. Chọn cách đơn giản chứng minh được (vd danh sách cho phép, khớp chính xác, chỗ mơ hồ → hỏi /
+  chặn); chốt thiết kế, viết test theo thiết kế, tự thử đối kháng rồi mới gửi vòng sau. Báo người dùng lý do lỗi lặp và
+  hướng đổi, không âm thầm vá tiếp.
+- Diff lớn đọc toàn bộ thì vòng nào cũng còn lỗi nhỏ → không chạy vòng mãi. Sau 2–3 vòng chưa sạch: báo người dùng số lỗi
+  từng vòng theo mức (cao / vừa / thấp) + đề xuất cách chốt. Tiêu chí xong: **không còn lỗi ảnh hưởng chất lượng** (kết quả
+  sai, mất an toàn, hỏng dự án đang dùng, tài liệu chỉ sai cách làm); lỗi nhỏ (câu chữ, thiếu test cho nhánh đang đúng) sửa
+  luôn nếu nhanh, không chặn. Chốt trước vòng nào là vòng cuối rồi giữ đúng; sau vòng cuối người làm tự kiểm phần vừa sửa
+  (test; phần logic an toàn thì thử bỏ từng nhánh xem có đúng một test đỏ). (bài học từ dự án)
