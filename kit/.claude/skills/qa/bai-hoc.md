@@ -37,7 +37,8 @@ Hai tầng, để kinh nghiệm không mất khi hết phiên:
   nào, kiểm ở đâu, chạy lúc nào, ảnh hưởng chất lượng; người dùng duyệt mới viết. Viết xong → trạng thái bài
   `đã áp (máy chặn: <lệnh>)` **chỉ khi phép kiểm tự chạy** (hook, bước bắt buộc trong quy trình, công cụ chạy test tự gọi);
   lệnh phải nhớ gọi tay → `đã áp (lệnh kiểm: <lệnh>)` (vẫn nạp đầu phiên để nhớ gọi). Chạy thử trên file / lần chạy cũ đã mắc lỗi để chắc máy bắt được. Lỗi cần phán đoán, máy
-  không chặn được → ghi rõ `máy không chặn được` và đưa vào danh sách tự soát trước review (`deliverable-review.md`).
+  không chặn được → Trạng thái `đã áp (máy không chặn được)`, Phạm vi áp thêm `review file test` để bài vào danh sách tự
+  soát trước review (`deliverable-review.md` §4).
   (bài học từ dự án: luật đã có máy chặn thì không tái phạm; luật chỉ bằng chữ bị nhắc lại nhiều lần)
 - **Bug lọt vì thiếu quan điểm**: bug tìm được mà không quan điểm nào phủ → dòng loại `lỗ quan điểm` + đề xuất quan
   điểm mới cho tính năng đó (người dùng duyệt).

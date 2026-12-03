@@ -62,8 +62,9 @@
 
 ## 4. Review độc lập nhiều vòng
 Áp cho vòng review **độc lập** (subagent); người làm tự soát sau mỗi lần sửa vẫn theo skill qa luật 10.
-- Trước vòng 1: tự soát theo danh sách lỗi hay gặp (bài học `máy không chặn được`, lệch của các đơn vị trước — `lessons --for
-  "review file test"`); chụp có khoanh ngay từ đầu để khỏi chụp lại.
+- Trước vòng 1: tự soát theo danh sách lỗi hay gặp — `lessons --for "review file test" <đơn vị / target>` (bài học
+  `máy không chặn được` có Phạm vi áp `review file test`, cùng bài riêng của đơn vị) và lệch của các đơn vị trước; chụp có
+  khoanh ngay từ đầu để khỏi chụp lại.
 - Vòng sau chỉ soát **phần đã sửa** + phần liên quan; soát lại toàn bộ khi sửa ≥ 5 lệch **hoặc** sửa đụng số đếm / tổng /
   phần dùng chung. Bằng chứng: theo `qa-evidence` §6.
 - Từ vòng 2 chỉ còn lệch chính tả / trình bày / ảnh → sửa xong là đóng, không chạy thêm vòng (sửa câu kết quả, số đếm,

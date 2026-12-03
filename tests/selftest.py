@@ -1218,9 +1218,20 @@ def main() -> int:
     at_rules(("X", "gửi mail", "cấm", "#1"), ("X", "gửi emails", "được", "#2"), ("*", "huỷ", "cấm", "#3"), ("X", "chuhuỷ", "được", "#4"),
              ("*", "in", "cấm", "#5"), ("X", "inbox", "được", "#6"))
     check(at_rc("X", "gửi emails") == 10, "an-toan: từ ≥ 4 ký tự ở giữa từ khác (mail ⊂ emails) → gần quy tắc cấm → hỏi", "")
+    at_rules(("*", "huỷ", "cấm", "#1"), ("X", "huỷbỏ", "được", "#2"), ("SCR8", "xem", "cấm", "#3"), ("CR8", "xem", "được", "#4"),
+             ("X", "xoá dữ liệu có sẵn", "cấm", "#5"), ("X", "xoá có sẵn", "được", "#6"),
+             ("X", "ab cd", "cấm", "#7"), ("X", "abcdz", "được", "#8"), ("X", "efghz", "cấm", "#9"), ("X", "ef gh", "được", "#10"))
+    for o, a, why in (("X", "huỷbỏ", "từ 3 ký tự ở đầu từ khác (huy ⊂ huybo)"), ("CR8", "xem", "tên hỏi nằm trong tên quy tắc (cr8 ⊂ scr8)"),
+                      ("X", "xoá có sẵn", "mọi từ của câu hỏi có trong quy tắc (thiếu bớt từ)"),
+                      ("X", "abcdz", "quy tắc viết tách nằm trong câu hỏi viết liền (ab cd ⊂ abcdz)"),
+                      ("X", "ef gh", "câu hỏi viết tách nằm trong quy tắc viết liền (ef gh ⊂ efghz)")):
+        check(at_rc(o, a) == 10, f"an-toan: gần giống — {why} → hỏi", "")
+    at_rules(("X", "gửi mail", "cấm", "#1"), ("X", "gửi emails", "được", "#2"), ("*", "huỷ", "cấm", "#3"), ("X", "chuhuỷ", "được", "#4"),
+             ("*", "in", "cấm", "#5"), ("X", "inbox", "được", "#6"))
     check(at_rc("X", "chuhuỷ") == 0 and at_rc("X", "inbox") == 0,
           "an-toan: biên — từ 3 ký tự ở cuối từ khác, từ 2 ký tự ở đầu từ khác không bị coi là gần giống", "")
-    for bad_star in (("*, X", "xoá", "cấm", "#1"), ("X", "*, xoá", "cấm", "#1"), ("X", "* xoá", "cấm", "#1"), (["X", "*Y"], "xoá", "cấm", "#1")):
+    for bad_star in (("*, X", "xoá", "cấm", "#1"), ("X", "*, xoá", "cấm", "#1"), ("X", "* xoá", "cấm", "#1"), (["X", "*Y"], "xoá", "cấm", "#1"),
+                     ("＊, X", "*", "cấm", "#1"), ("X", "xoá ＊", "cấm", "#1"), ("∗, X", "xoá", "cấm", "#1")):
         at_rules(bad_star, ("Y", "xoá", "được", "#2"))
         r = q("status")
         check(at_rc("Y", "xoá") == 10 and "sai dạng" in r.stdout and "`*` chỉ đứng một mình" in r.stdout,

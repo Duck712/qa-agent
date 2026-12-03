@@ -1822,6 +1822,9 @@ def safe_parts(s: str) -> list[tuple[str, ...]]:
     return out
 
 
+SAFE_STARS = "*＊∗✱✲✳⁎﹡⋆★☆"   # ký tự giống dấu sao: chỉ `*` đứng một mình mới là "mọi"; viết lẫn trong tên / cụm → sai dạng
+
+
 def _safe_no_dup(pairs: list) -> dict:
     keys = [k for k, _ in pairs]
     dup = sorted({k for k in keys if keys.count(k) > 1})
@@ -1868,7 +1871,8 @@ def load_safe_rules() -> tuple[list[dict], str]:
         objs = r.get("doi_tuong") if isinstance(r, dict) else None
         objs = [objs] if isinstance(objs, str) else objs
         act = r.get("thao_tac") if isinstance(r, dict) else None
-        name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or (bool(safe_words(x)) and "*" not in x))
+        name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or (bool(safe_words(x))
+                                                                         and not any(c in SAFE_STARS for c in safe_clean(x))))
         lvl = r["muc"].strip().lower() if isinstance(r, dict) and isinstance(r.get("muc"), str) else ""
         ok = (isinstance(objs, list) and objs and all(name_ok(x) for x in objs) and name_ok(act) and lvl in SAFE_EXIT
               and all(k in SAFE_RULE_KEYS or k.startswith("$") for k in r)
@@ -2394,7 +2398,7 @@ def cmd_an_toan(args: list[str]) -> int:
        có quy tắc `được` khớp mà cụ thể hơn nó — cụm từ dài hơn, hoặc cùng cụm từ nhưng quy tắc cấm / hỏi là đối tượng `*`.
     3. Ra `được` mà còn quy tắc cấm / hỏi GẦN GIỐNG (chưa khớp ở bước 1) → hỏi. Gần giống = cả đối tượng (hoặc `*`) lẫn thao
        tác (hoặc `*`) liên quan, so trên dạng bỏ dấu thanh, với từng phần của tên / cụm ghi gộp (`safe_parts`): thao tác —
-       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự ở đầu từ khác: test ⊂ tests; từ ≥ 4
+       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ 3 ký tự ở đầu từ khác: api ⊂ apis; từ ≥ 4
        ký tự ở bất kỳ đâu trong từ khác: mail ⊂ emails; số 0 đầu bỏ qua: SCR08 ≈ SCR8) hoặc
        chỉ khác viết liền / tách; tên — như thao tác, hoặc tên này nằm trong tên kia khi bỏ khoảng trắng (`Kho` ⊂ `Khoản
        vay` cũng hỏi).
@@ -2405,7 +2409,7 @@ def cmd_an_toan(args: list[str]) -> int:
     show = lambda v: ", ".join(map(str, v)) if isinstance(v, list) else v
     sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # dãy b nằm liền trong a
 
-    pre = lambda x, w: (x == w or (len(w) >= 3 and x.startswith(w))      # từ 3 ký tự ở đầu từ khác: test ⊂ tests
+    pre = lambda x, w: (x == w or (len(w) >= 3 and x.startswith(w))      # từ 3 ký tự ở đầu từ khác: api ⊂ apis
                         or (len(w) >= 4 and w in x))                     # từ ≥ 4 ký tự ở bất kỳ đâu: mail ⊂ emails
 
     def cover(a: tuple, b: tuple) -> bool:                       # mọi từ của b có trong a (không cần thứ tự, có thể chen từ)
