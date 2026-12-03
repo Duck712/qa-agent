@@ -1151,6 +1151,10 @@ def main() -> int:
     r = q("status")
     check("Hồ sơ checklist-khach" in r.stdout and "Test case:" not in r.stdout and "Run: chưa có" not in r.stdout,
           "status: hồ sơ checklist-khach → không báo thiếu quan điểm / TC / run của kit", r.stdout)
+    (vp / "qa/QA.md").write_text(qa_txt.replace("- Hồ sơ quy trình: theo-tc", "- Hồ sơ quy trình: checklist-khach\t(đội dùng checklist)", 1))
+    r = q("status")
+    check("hồ sơ: checklist-khach ·" in r.stdout and "Hồ sơ checklist-khach" in r.stdout and "lạ" not in r.stdout,
+          "status: hồ sơ có tab / ghi chú sau tên → hiển thị và phân loại cùng một giá trị", r.stdout)
     (vp / "qa/QA.md").write_text(qa_txt.replace("- Hồ sơ quy trình: theo-tc", "- Hồ sơ quy trình: lung-tung", 1))
     check("`Hồ sơ quy trình: lung-tung` lạ" in q("status").stdout, "status: hồ sơ lạ → nhắc", "")
     (vp / "qa/QA.md").write_text(qa_txt)
@@ -1210,7 +1214,17 @@ def main() -> int:
              ("*", "huỷ", "cấm", "#5"), ("Đơn", "chuyển khoản", "được", "#6"))
     check(at_rc("SCR08", "xoá") == 10 and at_rc("MAN-04", "xem") == 10,
           "an-toan: tên chỉ khác số 0 đầu (SCR8 / SCR08, Màn 4 / MAN-04) → gần quy tắc cấm → hỏi", "")
-    check(at_rc("Đơn", "chuyển khoản") == 0, "an-toan: từ ngắn nằm giữa từ khác (huy ⊂ chuyen) không bị coi là gần giống", "")
+    check(at_rc("Đơn", "chuyển khoản") == 0, "an-toan: từ 3 ký tự nằm giữa từ khác (huy ⊂ chuyen) không bị coi là gần giống", "")
+    at_rules(("X", "gửi mail", "cấm", "#1"), ("X", "gửi emails", "được", "#2"), ("*", "huỷ", "cấm", "#3"), ("X", "chuhuỷ", "được", "#4"),
+             ("*", "in", "cấm", "#5"), ("X", "inbox", "được", "#6"))
+    check(at_rc("X", "gửi emails") == 10, "an-toan: từ ≥ 4 ký tự ở giữa từ khác (mail ⊂ emails) → gần quy tắc cấm → hỏi", "")
+    check(at_rc("X", "chuhuỷ") == 0 and at_rc("X", "inbox") == 0,
+          "an-toan: biên — từ 3 ký tự ở cuối từ khác, từ 2 ký tự ở đầu từ khác không bị coi là gần giống", "")
+    for bad_star in (("*, X", "xoá", "cấm", "#1"), ("X", "*, xoá", "cấm", "#1"), ("X", "* xoá", "cấm", "#1"), (["X", "*Y"], "xoá", "cấm", "#1")):
+        at_rules(bad_star, ("Y", "xoá", "được", "#2"))
+        r = q("status")
+        check(at_rc("Y", "xoá") == 10 and "sai dạng" in r.stdout and "`*` chỉ đứng một mình" in r.stdout,
+              f"an-toan: `*` viết lẫn trong tên / cụm ({bad_star[0]} · {bad_star[1]}) → sai dạng (hỏi + status báo)", r.stdout)
 
     # 2. mức chặt nhất; quy tắc được cụ thể hơn thay quy tắc cấm / hỏi chỉ khi trùng đúng thao tác hỏi
     at_rules(("*", "nhận dữ liệu", "cấm", "#12"), ("MAN-04", "nhận dữ liệu", "được", "#48"), ("X", "in", "được", "#63"),

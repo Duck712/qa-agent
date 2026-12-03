@@ -182,6 +182,11 @@ def field(text: str, key: str) -> str:
     return re.sub(r"^\*{1,2}|\*{1,2}$", "", v).strip()
 
 
+def proc_profile(qa_md: str) -> str:
+    """Hồ sơ quy trình ghi ở QA.md (skill qa §2): từ đầu tiên của dòng `Hồ sơ quy trình:`, chưa ghi → `theo-tc`."""
+    return (field(qa_md, "Hồ sơ quy trình").split() or ["theo-tc"])[0]
+
+
 def field_any(text: str, *keys: str) -> str:
     for k in keys:
         v = field(text, k)
@@ -1833,7 +1838,8 @@ def load_safe_rules() -> tuple[list[dict], str]:
     ghi sai / đọc sai mà bị bỏ qua thì quy tắc được sẽ lọt), `status` báo. Chưa có file → không quy tắc nào (mọi thao tác
     hỏi), không lỗi. Dạng đúng: file UTF-8, object chỉ có `quy_tac` (danh sách) và khoá ghi chú `$…`; mỗi quy tắc chỉ có
     khoá SAFE_RULE_KEYS (cộng `$…`); `doi_tuong` = một tên (chuỗi), danh sách tên, hoặc `*`; `thao_tac` = một cụm từ, hoặc
-    `*`; tên / cụm từ phải có chữ hoặc số; `muc` = được · hỏi · cấm; quy tắc `được` phải ghi rõ tên đối tượng VÀ cụm thao
+    `*` (`*` chỉ đứng một mình — `"*, X"` là sai dạng); tên / cụm từ phải có chữ hoặc số; `muc` = được · hỏi · cấm; quy
+    tắc `được` phải ghi rõ tên đối tượng VÀ cụm thao
     tác (không `*` — danh sách cho phép). JSON có khoá lặp → lỗi."""
     p = QA / "an-toan.json"
     if not p.is_file():
@@ -1862,7 +1868,7 @@ def load_safe_rules() -> tuple[list[dict], str]:
         objs = r.get("doi_tuong") if isinstance(r, dict) else None
         objs = [objs] if isinstance(objs, str) else objs
         act = r.get("thao_tac") if isinstance(r, dict) else None
-        name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or bool(safe_words(x)))
+        name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or (bool(safe_words(x)) and "*" not in x))
         lvl = r["muc"].strip().lower() if isinstance(r, dict) and isinstance(r.get("muc"), str) else ""
         ok = (isinstance(objs, list) and objs and all(name_ok(x) for x in objs) and name_ok(act) and lvl in SAFE_EXIT
               and all(k in SAFE_RULE_KEYS or k.startswith("$") for k in r)
@@ -1876,7 +1882,8 @@ def load_safe_rules() -> tuple[list[dict], str]:
                     "_near_act": "*" if star else safe_parts(act), "_lvl": lvl})
     if bad:
         return out, (f"quy tắc {', '.join(map(str, bad[:8]))} sai dạng (`doi_tuong`: một tên, danh sách tên, hoặc `*`; "
-                     "`thao_tac`: một cụm từ hoặc `*`; quy tắc được phải ghi rõ tên đối tượng và cụm thao tác — không `*`; "
+                     "`thao_tac`: một cụm từ hoặc `*`; `*` chỉ đứng một mình, không viết lẫn trong tên / cụm; "
+                     "quy tắc được phải ghi rõ tên đối tượng và cụm thao tác — không `*`; "
                      f"tên / cụm từ phải có chữ hoặc số; `muc`: được · hỏi · cấm; chỉ các khoá {' · '.join(SAFE_RULE_KEYS)})")
     return out, ""
 
@@ -2010,9 +2017,9 @@ def size_warnings() -> list[str]:
     if layered:
         out.append(f"{', '.join(layered[:8])}{'…' if len(layered) > 8 else ''} có ≥ {LAYER_MAX + 1} câu「Cập nhật」 — viết lại "
                    "thành 1 câu hiện hành (skill qa §1 luật 11), lịch sử để DECISIONS")
-    prof = field(read(QA / "QA.md"), "Hồ sơ quy trình").split()[:1]
-    if prof and prof[0] not in PROFILES:
-        out.append(f"QA.md `Hồ sơ quy trình: {prof[0]}` lạ — dùng một trong: {' · '.join(PROFILES)} (skill qa §2)")
+    prof = proc_profile(read(QA / "QA.md"))
+    if prof not in PROFILES:
+        out.append(f"QA.md `Hồ sơ quy trình: {prof}` lạ — dùng một trong: {' · '.join(PROFILES)} (skill qa §2)")
     if (QA / "an-toan.json").is_file():
         err = load_safe_rules()[1]
         if err:
@@ -2388,7 +2395,7 @@ def cmd_an_toan(args: list[str]) -> int:
     3. Ra `được` mà còn quy tắc cấm / hỏi GẦN GIỐNG (chưa khớp ở bước 1) → hỏi. Gần giống = cả đối tượng (hoặc `*`) lẫn thao
        tác (hoặc `*`) liên quan, so trên dạng bỏ dấu thanh, với từng phần của tên / cụm ghi gộp (`safe_parts`): thao tác —
        mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự ở đầu từ khác: test ⊂ tests; từ ≥ 4
-       ký tự ở cuối từ khác: mail ⊂ email; số 0 đầu bỏ qua: SCR08 ≈ SCR8) hoặc
+       ký tự ở bất kỳ đâu trong từ khác: mail ⊂ emails; số 0 đầu bỏ qua: SCR08 ≈ SCR8) hoặc
        chỉ khác viết liền / tách; tên — như thao tác, hoặc tên này nằm trong tên kia khi bỏ khoảng trắng (`Kho` ⊂ `Khoản
        vay` cũng hỏi).
     Tên / thao tác hỏi rỗng hoặc `*` → hỏi. File hỏng / có quy tắc sai dạng → hỏi."""
@@ -2398,13 +2405,13 @@ def cmd_an_toan(args: list[str]) -> int:
     show = lambda v: ", ".join(map(str, v)) if isinstance(v, list) else v
     sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # dãy b nằm liền trong a
 
-    pre = lambda x, w: (x == w or (len(w) >= 3 and x.startswith(w))      # đầu từ: test ⊂ tests, testing
-                        or (len(w) >= 4 and x.endswith(w)))              # cuối từ: mail ⊂ email
+    pre = lambda x, w: (x == w or (len(w) >= 3 and x.startswith(w))      # từ 3 ký tự ở đầu từ khác: test ⊂ tests
+                        or (len(w) >= 4 and w in x))                     # từ ≥ 4 ký tự ở bất kỳ đâu: mail ⊂ emails
 
     def cover(a: tuple, b: tuple) -> bool:                       # mọi từ của b có trong a (không cần thứ tự, có thể chen từ)
         return bool(b) and all(any(pre(x, w) for x in a) for w in b)
 
-    def joined(a: tuple, b: tuple) -> bool:                      # b viết liền / tách khác nằm trong một đoạn từ liền của a
+    def joined(a: tuple, b: tuple) -> bool:                      # b viết liền / tách khác khớp (như `pre`) một đoạn từ liền của a
         jb = "".join(b)
         return any(pre("".join(a[i:j]), jb) for i in range(len(a)) for j in range(i + 1, len(a) + 1))
 
@@ -2471,7 +2478,7 @@ def cmd_status() -> int:
     lessons = [r for r in lesson_rows() if r["state"] == "mới"]
     qa_md = read(QA / "QA.md")
     print(f"Workspace: {QA}")
-    print(f"Quy trình: {field(qa_md, 'Quy trình') or '(chưa ghi)'} · hồ sơ: {(field(qa_md, 'Hồ sơ quy trình').split() or ['theo-tc'])[0]} · Việc tiếp theo: {field(qa_md, 'Việc tiếp theo') or '(chưa ghi)'}")
+    print(f"Quy trình: {field(qa_md, 'Quy trình') or '(chưa ghi)'} · hồ sơ: {proc_profile(qa_md)} · Việc tiếp theo: {field(qa_md, 'Việc tiếp theo') or '(chưa ghi)'}")
     for w in size_warnings():
         print(f"  ⚠ {w}")
     print(f"Target: {', '.join(target_types()) or '(chưa khai)'}")
@@ -2483,7 +2490,7 @@ def cmd_status() -> int:
     print(f"Scope: {scope_status() or '(chưa có)'} · {len(scope_reqs())} REQ trong phạm vi · "
           f"tiêu chí đạt: {'đã có' if crit else ('KHÔNG ĐỌC ĐƯỢC' if bad else 'CHƯA CHỐT')} · REQ chưa có mức: "
           f"{len([r for r in scope_reqs() if r not in scope_levels()])}")
-    prof = (field(qa_md, "Hồ sơ quy trình").split() or ["theo-tc"])[0]
+    prof = proc_profile(qa_md)
     if prof not in TC_PROFILES and prof in PROFILES:
         print(f"Hồ sơ {prof}: tiến độ theo file / checklist của đội — không dùng quan điểm / TC / run của kit "
               f"({'qa-knowledge/checklists/so-sanh-truoc-sau.md' if prof == 'so-sanh' else 'skill qa §2'})")
