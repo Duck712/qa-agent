@@ -222,7 +222,8 @@ Chi tiết (hai tầng dự án / kho chung, khi nào ghi / đọc, quy trình b
   chạy」 của `qa/TRANG-THAI.md` (đơn vị đã xong + kết quả, chỗ cần người dùng xem, đơn vị tiếp, câu hỏi chờ, lời dặn chưa thành
   luật, việc dở); soát mọi điều người dùng quyết trong chat đã vào DECISIONS, bug đã vào BUGS; nhắn người dùng gõ `/clear` rồi
   bảo chạy tiếp (agent không tự xoá được). Phiên mới đọc mục đó + luật của công đoạn trước khi làm tiếp; tra DECISIONS /
-  BUGS theo từ khoá, không đọc lại cả file nhật ký.
+  BUGS theo từ khoá, không đọc lại cả file nhật ký. Hook `hook_prompt` nhắc bàn giao khi ngữ cảnh phiên vượt `QA.md` dòng
+  `Ngưỡng bàn giao (token):` — để kịp bàn giao trước khi bị nén.
 - Giữ gọn phần nạp đầu phiên: hook có trần ký tự, quy trình dài quá thì **các bước cuối bị cắt**, agent không thấy. Quy trình
   bắt buộc của công đoạn dài → `QA.md` giữ luật an toàn toàn văn + 1 câu luật mỗi bước, toàn văn sang file riêng (vd
   `qa/QUY-TRINH-<công đoạn>.md`), bước đầu công đoạn bắt đọc toàn văn trước mọi việc thuộc công đoạn; giữ nguyên số bước.

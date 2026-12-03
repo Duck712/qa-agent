@@ -919,6 +919,31 @@ def main() -> int:
     check(hp("viết TC: tên hiển thị không bao giờ được trống, luôn luôn cắt khoảng trắng").stdout.strip() == "",
           "hook_prompt: mô tả yêu cầu có 'không bao giờ'/'luôn luôn' → không nhắc nhầm")
     check("phép kiểm bằng máy" in hp("đã bảo rồi, sao lại quên ghi ngày").stdout, "hook_prompt: nhắc lại luật → nhắc đề xuất máy kiểm")
+    # nhắc bàn giao theo độ dài ngữ cảnh (đọc đuôi log phiên)
+    tlog = vp / "phien.jsonl"
+    use = lambda n: json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 5, "cache_read_input_tokens": n - 5}}})
+    hpt = lambda: run([sys.executable, str(vp / ".claude/qa-scripts/hook_prompt.py")], vp, {"CLAUDE_PROJECT_DIR": str(vp)},
+                      json.dumps({"prompt": "chạy tiếp", "transcript_path": str(tlog)}))
+    check("Ngưỡng bàn giao (token)" in (vp / "qa/QA.md").read_text(), "mẫu QA.md có dòng `Ngưỡng bàn giao (token)`", "")
+    tlog.write_text(use(50000) + "\n" + "x" * 300000 + "\n" + use(200000) + "\n{\"type\": \"user\"}\n")
+    r = hpt()
+    check(r.returncode == 0 and "~200 nghìn token" in r.stdout and "/clear" in r.stdout,
+          "hook_prompt: ngữ cảnh lượt gần nhất ≥ ngưỡng → nhắc bàn giao + /clear (đọc đuôi log, bỏ dòng không có usage)", r.stdout + r.stderr)
+    tlog.write_text(use(200000) + "\n" + use(50000) + "\n")
+    check(hpt().stdout.strip() == "", "hook_prompt: lượt gần nhất dưới ngưỡng → im lặng", "")
+    tlog.write_text("{hỏng\n" + "\x00" * 100)
+    r = hpt()
+    check(r.returncode == 0 and r.stdout.strip() == "", "hook_prompt: log hỏng → im lặng, không lỗi", r.stdout + r.stderr)
+    tlog.unlink()
+    check(hpt().stdout.strip() == "", "hook_prompt: không có log → im lặng", "")
+    tlog.write_text(use(200000) + "\n")
+    qa_txt = (vp / "qa/QA.md").read_text()
+    (vp / "qa/QA.md").write_text(qa_txt.replace("- Ngưỡng bàn giao (token): 150000", "- Ngưỡng bàn giao (token): 0", 1))
+    check(hpt().stdout.strip() == "", "hook_prompt: ngưỡng 0 = tắt nhắc bàn giao", "")
+    (vp / "qa/QA.md").write_text(qa_txt.replace("- Ngưỡng bàn giao (token): 150000", "- Ngưỡng bàn giao (token): 300.000", 1))
+    check(hpt().stdout.strip() == "", "hook_prompt: ngưỡng dự án tự khai (có dấu chấm nghìn) được dùng thay mặc định", "")
+    (vp / "qa/QA.md").write_text(qa_txt)
+    tlog.unlink()
     r = q("lessons", "--like", "Staging hết phiên sau 30 phút, đăng nhập lại trước mỗi nhóm")
     check("Staging hết phiên" in r.stdout and "chưa có máy chặn" in r.stdout,
           "lessons --like: bài giống chưa có máy chặn → gợi ý đề xuất phép kiểm", r.stdout)
