@@ -68,3 +68,6 @@
 - Từ vòng 2 chỉ còn lệch chữ / ảnh → sửa xong là đóng, không chạy thêm vòng; ảnh chụp lại người làm vẫn mở xem trước khi đóng.
 - Lệch không sửa (không đồng ý) → bảng「Lệch chưa sửa」 kèm lý do, đưa người dùng duyệt.
 - Mức chạy `nhanh` (skill qa luật 10) vẫn review; prompt vòng sau nêu số vòng, danh sách đã sửa, sổ xem ảnh riêng của reviewer. (bài học từ dự án)
+- Thay đổi công cụ / script / luật (không phải file kết quả test): reviewer đọc **toàn bộ** diff, không bốc mẫu — tìm lỗi
+  logic, ca biên, mâu thuẫn với luật cũ, tham chiếu hỏng, test còn thiếu; người làm kiểm lại từng điểm trên code trước khi
+  sửa (reviewer có thể nhầm), mỗi lỗi sửa kèm một ca test, chạy lại toàn bộ test. Còn sửa đụng logic → thêm một vòng.

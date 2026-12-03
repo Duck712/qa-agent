@@ -94,7 +94,9 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    khi chạy theo checklist có sẵn thay cho TC. Chạy xong / sửa xong file giao nào → review **toàn bộ file đó + từng
    bằng chứng** theo `qa-knowledge/deliverable-review.md` (máy soát, số đếm, từng câu kết quả, **công thức**, evidence
    đúng / đủ / rõ đạt-lỗi, trình bày, quét ngang các file cùng loại) rồi mới báo, báo kèm kết quả review. Thiếu một
-   bước → chưa được báo xong. Tóm tắt / bàn giao quy trình cũng phải nêu đủ hai bước này.
+   bước → chưa được báo xong. Tóm tắt / bàn giao quy trình cũng phải nêu đủ hai bước này. Áp cả khi sửa công cụ, script,
+   luật / skill: trước khi báo xong có review độc lập đọc **toàn bộ** thay đổi (code + tài liệu + test), sửa rồi chạy lại
+   test (`deliverable-review.md` §4); báo kèm đã review phần nào. (bài học từ dự án: tự soát một mình hay sót)
    **Mức chạy** mặc định `đủ`. `nhanh` chỉ khi người dùng nói rõ cho lượt đó (ghi DECISIONS) và kết quả ghi rõ là mức nhanh:
    được bớt bộ abnormal mở rộng (ký tự lạ, tổ hợp) và ảnh chỉ chụp ca tiêu biểu — ca không chụp vẫn phải có bằng chứng
    loại khác (log / response / số đo, luật 5); **không bớt** (trừ phần người dùng nói rõ): ca normal (đúng, biên, sai thường,
