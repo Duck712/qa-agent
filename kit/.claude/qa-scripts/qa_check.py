@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
-import glob
 import hashlib
 import json
 import io
@@ -1811,7 +1810,8 @@ LESSON_GENERAL = ("mọi việc", "mọi công đoạn", "chung", "tất cả", 
 def lesson_general(scope: str) -> bool:
     """Bài áp cho mọi việc: phạm vi trống, hoặc một phần phạm vi là `mọi việc` / `chung`… — `lessons --for` luôn lấy."""
     parts = [fold_key(p) for p in re.split(r"[,;·]", plain(scope))]
-    return not any(parts) or any(p in LESSON_GENERAL for p in parts)
+    general = {fold_key(x) for x in LESSON_GENERAL}       # so cùng một cách gập (fold_key chuẩn dấu: toàn → tòan)
+    return not any(parts) or any(p in general for p in parts)
 
 
 def lesson_title(text: str) -> str:
@@ -1995,7 +1995,8 @@ def cmd_lessons(args: list[str]) -> int:
               "chỉ là vi phạm bài cũ (không thêm)")
         for s, r in sim:
             sf = r.get("state_full") or ""
-            hint = ("" if "máy chặn" in sf else " · đã có lệnh kiểm tay — nếu vẫn lặp thì đề xuất cho chạy tự động" if "lệnh kiểm" in sf
+            hint = ("" if sf.startswith(LESSON_MACHINE) else " · đã có lệnh kiểm tay — nếu vẫn lặp thì đề xuất cho chạy tự động"
+                    if "lệnh kiểm:" in sf
                     else " · chưa có máy chặn — nếu là nhắc lại thì đề xuất phép kiểm")
             print(f"- [{s:.2f}] {r['day']} [{r['kind']}] ({r['state'] or '?'}{hint}) {r['text'][:220]}")
         return 0
@@ -2121,7 +2122,7 @@ IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
 
 def cmd_xem(args: list[str]) -> int:
     """File bằng chứng nào cần mở ở vòng soát này: so hash mọi file trong <thư mục> (trừ sổ `_xem*`) với sổ xem, liệt kê
-    file MỚI / ĐÃ ĐỔI, và file sổ ghi `sai` (ca lỗi — luôn mở lại).
+    file MỚI / ĐÃ ĐỔI, file mà dòng sổ cuối ghi khác `đúng / ok / đạt` (luôn mở lại), file có trong sổ đã MẤT.
     Hash chỉ để biết "ảnh chưa đổi từ lần xem trước" — KHÔNG dùng để kết luận đạt / lỗi (skill qa-evidence §6)."""
     if not args or args[0].startswith("--"):
         print("cách gọi: xem <thư mục bằng chứng> [--so <sổ xem>]", file=sys.stderr)
@@ -2137,9 +2138,11 @@ def cmd_xem(args: list[str]) -> int:
         if m:
             key = m.group(1).replace("\\", "/")
             known[key] = m.group(2)
-            v = re.match(r"\s*·\s*([^·]+)", m.group(3))
+            v = re.match(r"\s*[·—|:]\s*([^·—|]+)", m.group(3))
             if not v or not re.fullmatch(r"(?i)\s*(?:đúng|ok|đạt)\s*", v.group(1)):
                 bad.add(key)                     # sai / NG / lệch / không ghi rõ → luôn mở lại
+            else:
+                bad.discard(key)                 # dòng sau (xem lại sau khi sửa) ghi đúng → thôi mở lại
     new, changed, wrong, same, locked = [], [], [], 0, []
     evs = sorted(x for x in root.rglob("*") if x.is_file() and not x.name.startswith(XEM_PREFIX) and x.resolve() != so.resolve())
     for x in evs:
@@ -2221,6 +2224,7 @@ def cmd_tokens(args: list[str]) -> int:
                     continue
                 if not isinstance(o, dict) or (since and str(o.get("timestamp", ""))[:10] < since):
                     continue
+                kk = "subagent" if o.get("isSidechain") else k
                 if o.get("type") == "system" and o.get("subtype") == "compact_boundary":
                     cur.clear()
                     comp += 1
@@ -2231,7 +2235,6 @@ def cmd_tokens(args: list[str]) -> int:
                 mid = m.get("id") or o.get("requestId")
                 if o.get("type") == "assistant" and isinstance(u, dict) and not (mid and mid in ids):
                     ids.add(mid)
-                    kk = "subagent" if o.get("isSidechain") else k
                     c = sum(toint(u.get(x)) for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
                     tot[kk][0] += c
                     tot[kk][1] += toint(u.get("output_tokens"))
@@ -2253,7 +2256,7 @@ def cmd_tokens(args: list[str]) -> int:
                         fp = str(inp.get("file_path", "")) if b.get("name") == "Read" else ""
                         if fp.lower().endswith(IMG_EXT):
                             seen[fp] = seen.get(fp, 0) + 1
-                            tot[k][2] += seen[fp] > 1
+                            tot[kk][2] += seen[fp] > 1
                     elif b.get("type") == "tool_result":
                         n, cc, t = pend.get(b.get("tool_use_id"), "?"), b.get("content"), 0.0
                         for x in (cc if isinstance(cc, list) else [{"type": "text", "text": cc if isinstance(cc, str) else ""}]):
@@ -2277,15 +2280,18 @@ def cmd_tokens(args: list[str]) -> int:
 
 
 def cmd_an_toan(args: list[str]) -> int:
-    """Tra `qa/an-toan.json` cho công cụ / subagent trước bước ghi / gửi / in / chạy thật — luật an toàn dạng máy đọc, không
+    """Tra `qa/an-toan.json` cho công cụ / subagent trước thao tác ngoài vùng test (skill qa §1 luật 7) — luật an toàn dạng máy đọc, không
     dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ (nguyên từ) nằm trọn
     trong thao tác hỏi. Khớp nhiều quy tắc → mức chặt nhất, trừ quy tắc `*` bị quy tắc tên riêng cụ thể hơn (cụm từ chứa trọn
-    cụm từ của nó) thay thế. Ra `được` chỉ khi MỌI từ của thao tác hỏi nằm trong cụm từ các quy tắc `được` đã khớp (từ thừa
-    = việc chưa được cho phép → `hỏi`). Không có quy tắc / file hỏng → `hỏi`. Chỉ exit 0 mới được làm; mã khác = không được."""
+    cụm từ của nó) thay thế. Ra `được` chỉ khi MỌI từ của thao tác hỏi thuộc một chỗ khớp (đúng thứ tự)
+    của quy tắc `được` (từ thừa = việc chưa được cho phép → `hỏi`). Đối tượng `*` / rỗng → `hỏi`. Không có quy tắc / file hỏng → `hỏi`. Chỉ exit 0 mới được làm; mã khác = không được."""
     if len(args) < 2:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
         return 2
     obj, act = fold_key(args[0]), fold_key(" ".join(args[1:]))
+    if obj in ("", "*"):
+        print("hỏi — phải nêu đúng tên đối tượng (không dùng `*` / để trống): tên riêng có thể có quy tắc cấm")
+        return SAFE_EXIT["hỏi"]
     path = QA / "an-toan.json"
     try:
         rules = json.loads(read(path) or "{}").get("quy_tac", [])
@@ -2317,12 +2323,21 @@ def cmd_an_toan(args: list[str]) -> int:
     _, _, lvl, r, _ = max(live, key=lambda h: (h[1], h[0]))
     if lvl == "được":
         # từ thừa = việc khác gộp vào ("xem rồi xoá …", "… và dữ liệu thật") chưa có quy tắc nào cho phép → hỏi
-        ok_words = {w for h in live for w in re.findall(r"\w+", h[4])}
-        extra = [w for w in re.findall(r"\w+", " ".join(args[1:])) if fold_key(w) not in ok_words]   # in đúng chữ người dùng gõ
+        # mỗi chỗ khớp của một quy tắc "được" phủ đúng đoạn từ đó; còn từ nào chưa phủ = việc chưa được cho phép
+        # (ghép từ của nhiều quy tắc theo thứ tự khác — "xem khách hàng xoá … xoá khách hàng" — không lọt)
+        orig = re.findall(r"\w+", re.sub(r"[_\-–—/]+", " ", unicodedata.normalize("NFC", " ".join(args[1:]))))
+        aw = [fold_key(w) for w in orig]
+        cov = [False] * len(aw)
+        for h in live:
+            rw = re.findall(r"\w+", h[4])
+            for k in range(len(aw) - len(rw) + 1):
+                if rw and aw[k:k + len(rw)] == rw:
+                    cov[k:k + len(rw)] = [True] * len(rw)
+        extra = [w for w, c in zip(orig, cov) if not c]          # in đúng chữ người dùng gõ
         if extra:
             print(f"hỏi — `{' '.join(args[1:])}` có phần chưa có quy tắc cho phép ({' '.join(extra[:8])}); gần nhất: "
                   f"{r.get('doi_tuong')} · {r.get('thao_tac')} · được (nguồn: {r.get('nguon') or '?'}). Hỏi đúng cụm từ "
-                  "trong file nếu thao tác chỉ có vậy, không thì hỏi người dùng")
+                  "trong file (bỏ mã / giá trị cụ thể như `QA-…`) nếu thao tác chỉ có vậy, không thì hỏi người dùng")
             return SAFE_EXIT["hỏi"]
     print(f"{lvl} — {r.get('doi_tuong')} · {r.get('thao_tac')} (nguồn: {r.get('nguon') or '?'})"
           + (f" · {r['ghi_chu']}" if r.get("ghi_chu") else ""))

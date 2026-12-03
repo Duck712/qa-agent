@@ -975,6 +975,16 @@ def main() -> int:
     check("Ngày theo kế hoạch" in r.stdout and "chưa có máy chặn" not in r.stdout,
           "lessons --like: bài đã có máy chặn → không gợi ý đề xuất phép kiểm nữa", r.stdout)
     check("bài học dài > 1500 ký tự (2026-09-08)" in q("status").stdout, "status: bài học quá dài (gộp nhiều lần) → nhắc chuyển luật vào quy trình", "")
+    les.write_text(les_keep.rstrip("\n") + "\n| 2026-09-09 | cách làm | **Xuất báo cáo tháng** — mở file xuất kiểm số trang | x | "
+                   "mới (chưa có máy chặn) | |\n| 2026-09-10 | cách làm | **Kiểm ngày lịch** — chạy lệnh kiểm ngày trước khi ghi | x | "
+                   "đã áp (lệnh kiểm: check_ngay.py) | |\n")
+    r = q("lessons", "--like", "Xuất báo cáo tháng mở file xuất kiểm số trang")
+    check("chưa có máy chặn — nếu là nhắc lại" in r.stdout, "lessons --like: trạng thái `mới (chưa có máy chặn)` không bị hiểu là đã có máy chặn", r.stdout)
+    r = q("lessons", "--like", "Kiểm ngày lịch chạy lệnh kiểm ngày trước khi ghi")
+    check("đã có lệnh kiểm tay" in r.stdout, "lessons --like: bài `đã áp (lệnh kiểm: …)` → gợi ý cho chạy tự động", r.stdout)
+    for g in ("mọi việc", "mọi công đoạn", "chung", "tất cả", "toàn dự án"):
+        les.write_text(les_keep.rstrip("\n") + f"\n| 2026-09-11 | cách làm | **Bài chung {g}** — x | x | mới | {g} |\n")
+        check(f"Bài chung {g}" in q("lessons", "--for", "báo cáo").stdout, f"lessons --for: phạm vi `{g}` là bài chung (luôn lấy)", "")
     les.write_text(les_keep)
     # bugs --for: tra BUGS.md thay cho đọc cả file
     bugs_md = vp / "qa/BUGS.md"
@@ -1028,6 +1038,11 @@ def main() -> int:
           "xem: sổ ghi `Sai` / `NG` / không rõ → luôn mở lại", r.stdout)
     check("sub/d.png" not in r.stdout and "- MẤT `mat.png`" in r.stdout,
           "xem: đường dẫn `\\` trong sổ vẫn khớp; file có trong sổ mà đã mất → báo MẤT", r.stdout)
+    (ev / "_xem.md").write_text(f"- `a.png` · {ha} · sai · lệch\n- `a.png` · {ha} · đúng · đã sửa mô tả\n"
+                                f"- `c.png` · {hc} — ĐÚNG — khớp\n- `resp.json` · {hr} · ok\n- `sub/d.png` · {hd} · đúng\n")
+    r = q("xem", str(ev))
+    check("`a.png`" not in r.stdout and "`c.png`" not in r.stdout and "chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): 4" in r.stdout,
+          "xem: dòng sổ cuối của mỗi file thắng (sai rồi đúng → thôi mở lại); `—` làm dấu ngăn được", r.stdout)
     shutil.rmtree(ev)
     r = run([sys.executable, "-c", "import sys; sys.path.insert(0, '.claude/qa-scripts'); import qa_check as q; "
              "own = q.QA / 'evidence' / 'r-xem' / 'TC-X'; own.mkdir(parents=True); (own / '_xem.md').write_text('x'); "
@@ -1127,6 +1142,17 @@ def main() -> int:
         check(q("an-toan", o, a).returncode == 10, f"an-toan đối kháng: `{a}` không được trả `được`", "")
     check(q("an-toan", "MAN-04", "xóa dữ liệu có sẵn QA").returncode == 0,
           "an-toan: quy tắc tên riêng cụ thể hơn thay quy tắc * (kèm chuẩn dấu xóa/xoá)", "")
+    at.write_text(json.dumps({"quy_tac": [
+        {"doi_tuong": "KhachHang", "thao_tac": "xem khách hàng", "muc": "được", "nguon": "#9"},
+        {"doi_tuong": "KhachHang", "thao_tac": "xoá dữ liệu QA", "muc": "được", "nguon": "#10"},
+        {"doi_tuong": "*", "thao_tac": "in thử", "muc": "được", "nguon": "#11"},
+        {"doi_tuong": "F8", "thao_tac": "in thử", "muc": "cấm", "nguon": "#12"}]}, ensure_ascii=False), encoding="utf-8")
+    for a in ("xem khách hàng xoá dữ liệu QA xoá khách hàng", "xoá dữ liệu QA xoá dữ liệu"):
+        check(q("an-toan", "KhachHang", a).returncode == 10, f"an-toan đối kháng: ghép từ các quy tắc `được` sai thứ tự (`{a}`) → hỏi", "")
+    check(q("an-toan", "KhachHang", "xem khách hàng rồi xoá dữ liệu QA").returncode == 10, "an-toan: từ nối `rồi` chưa được phủ → hỏi", "")
+    check(q("an-toan", "KhachHang", "xem khách hàng xoá dữ liệu QA").returncode == 0, "an-toan: các đoạn đều khớp đúng thứ tự → được", "")
+    check(q("an-toan", "F8", "in thử").returncode == 11 and q("an-toan", "*", "in thử").returncode == 10
+          and q("an-toan", "", "in thử").returncode == 10, "an-toan: đối tượng `*` / rỗng → hỏi (không né được quy tắc cấm của tên riêng)", "")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "gửi thông báo tới người thật", "muc": "cấm", "nguon": "#1"},
         {"doi_tuong": "F8", "thao_tac": "gửi", "muc": "được", "nguon": "#2"},

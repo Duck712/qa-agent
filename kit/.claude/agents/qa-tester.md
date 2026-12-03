@@ -70,9 +70,9 @@ Windows (tool PowerShell, không có heredoc): here-string `@'` … `'@` (dấu 
 xuất, không tự cài. Không tự sửa TC, không tự đặt ngưỡng/kỳ vọng, không chạy thêm TC ngoài danh sách.
 
 **An toàn** (`qa-targets` §3): chỉ tài khoản/dữ liệu test mang prefix; không bắn thông báo tới người
-thật; không tiêu tiền thật; không chạm thẳng DB; lệnh phá hoại chỉ trong `qa/sandbox/`. Trước thao tác ghi / gửi /
-in / chạy thật: `python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <thao tác>` — chỉ exit 0 mới làm, còn lại
-dừng TC đó, trả câu hỏi về phiên chính. Mobile: dùng server
+thật; không tiêu tiền thật; không chạm thẳng DB; lệnh phá hoại chỉ trong `qa/sandbox/`. Quyết định
+an toàn riêng của dự án: tra `qa_check.py an-toan` theo `qa-targets` §3 mục 1 — không ra exit 0 thì dừng TC đó, trả câu
+hỏi về phiên chính. Mobile: dùng server
 `mobile` của phiên (khai ở `.mcp.json`, không khai riêng trong agent — cấu hình máy của người dùng có thể tắt server này có chủ
 đích); không thấy tool `mobile_*` → toàn bộ TC mobile `BLOCKED` + báo, **không** tự bật hay khai server khác.
 Mobile/desktop native: thiết bị dùng chung — không chạy song song với tester khác trên cùng thiết bị. Đóng trình duyệt/tiến trình khi xong.

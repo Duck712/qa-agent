@@ -77,8 +77,11 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    `QA-<run-id>-`, không bắn thông báo tới người thật, không tiêu tiền thật, không chạm thẳng DB
    production, không load/stress trừ khi SCOPE khai môi trường riêng.
    Quyết định an toàn của dự án (đối tượng × thao tác → được / hỏi / cấm) ghi thêm vào `qa/an-toan.json` để công cụ và
-   subagent tra bằng máy (`qa_check.py an-toan <đối tượng> <thao tác>`, hỏi đúng cụm từ trong file; **chỉ exit 0 mới được làm**, mọi mã khác — kể cả lỗi
-   lệnh — là không được), không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn.
+   subagent tra bằng máy, không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn. Thao tác trên dữ liệu mang prefix của mình
+   làm theo luật này, không cần tra; thao tác ngoài vùng đó (đụng dữ liệu có sẵn, gửi ra ngoài, in / chạy thật, xử lý hàng
+   loạt, không hoàn tác được) hoặc đối tượng / thao tác có nêu trong file → `qa_check.py an-toan <đối tượng> <cụm thao tác>`
+   (đúng cụm từ trong file, bỏ mã / giá trị cụ thể); **chỉ exit 0 mới được làm**, mã khác — kể cả lỗi lệnh — là không.
+   Lập kế hoạch (`/qa-plan`): hỏi người dùng các thao tác ngoài vùng test sẽ cần, ghi quy tắc vào file trước khi chạy.
 8. **Tiếng Việt có dấu**, giữ tiếng Anh cho ID (`REQ-`, `TC-`, `BUG-`), API path, lệnh, tên file. Đó là ngôn ngữ của
    file trong `qa/` (qa_check đọc tên trường tiếng Việt). **Bàn giao** bằng ngôn ngữ khác (`QA.md` dòng `Ngôn ngữ bàn
    giao:` — en/ja) → `qa_check.py export` xuất tiêu đề cột theo ngôn ngữ đó; nội dung (TC, quan điểm, bug, REPORT) chỉ dịch

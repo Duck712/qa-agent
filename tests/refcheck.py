@@ -32,6 +32,11 @@ def sections(path: Path) -> set[str]:
 
 
 def main() -> int:
+    for st in (sys.stdout, sys.stderr):              # console không phải UTF-8 (cp1252, `python -I`) → không crash vì dấu
+        try:
+            st.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     proj = Path(sys.argv[1]).resolve()
     cl = proj / ".claude"
     skills = cl / "skills"

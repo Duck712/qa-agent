@@ -78,8 +78,8 @@ Lệch → **trình người dùng**; người dùng quyết chạy lại TC hay
 - Mỗi người xem mở mỗi ảnh / file bằng chứng **một lần**: xem xong ghi 1 dòng vào sổ xem ảnh
   (theo khuôn dòng `qa_check.py xem` in ra; mặc định `<thư mục>/_xem.md`). Vòng soát sau tra sổ, không mở lại.
 - Vòng sau: `python3 .claude/qa-scripts/qa_check.py xem <thư mục> [--so <sổ>]` liệt kê file bằng chứng (ảnh, log, response,
-  PDF…) **mới / đã đổi** và file sổ ghi `sai` → mở các file đó, cộng file có mô tả vừa đổi (máy không biết mô tả). File
+  PDF…) **mới / đã đổi**, file mà dòng sổ cuối ghi khác `đúng / ok / đạt`, file đã **mất** → mở / kiểm các file đó, cộng file có mô tả vừa đổi (máy không biết mô tả). File
   chụp lại / sửa luôn có hash mới nên không bị bỏ sót.
 - Hash chỉ để biết ảnh chưa đổi — **không** dùng so hash / so điểm ảnh để kết luận đạt / lỗi; kết luận phải từ người xem thật.
 - Người review độc lập giữ **sổ riêng** ở thư mục tạm của mình, không đọc nhận xét trong sổ của người làm.
-- Ca lỗi (sổ ghi `sai`), file có mô tả đổi so với lần trước → luôn mở lại. (bài học từ dự án)
+- Ca lỗi (sổ ghi khác `đúng / ok / đạt`), file có mô tả đổi so với lần trước → luôn mở lại. (bài học từ dự án)
