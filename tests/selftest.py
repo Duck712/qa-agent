@@ -947,6 +947,10 @@ def main() -> int:
     check(hpt().stdout.strip() == "", "hook_prompt: ngưỡng viết `250k` hiểu là 250000", "")
     (vp / "qa/QA.md").write_text(qa_txt.replace("- Ngưỡng bàn giao (token): 150000", "- Ngưỡng bàn giao (token): 0 (tắt)", 1))
     check(hpt().stdout.strip() == "", "hook_prompt: `0 (tắt)` vẫn là tắt", "")
+    for v, want, why in (("tắt", False, "`tắt` = tắt"), ("1 triệu", False, "`1 triệu` = 1000000"),
+                         ("1,5k", True, "`1,5k` (quá nhỏ, ghi nhầm) → dùng mặc định 150000, không nhắc ở mọi tin")):
+        (vp / "qa/QA.md").write_text(qa_txt.replace("- Ngưỡng bàn giao (token): 150000", f"- Ngưỡng bàn giao (token): {v}", 1))
+        check(("~200 nghìn" in hpt().stdout) == want, f"hook_prompt: ngưỡng {why}", "")
     (vp / "qa/QA.md").write_text(qa_txt)
     tlog.write_text(use(200000) + "\n" + json.dumps({"type": "system", "subtype": "compact_boundary"}) + "\n")
     check(hpt().stdout.strip() == "", "hook_prompt: vừa nén ngữ cảnh → usage cũ hết hiệu lực, không nhắc thừa", "")
@@ -984,9 +988,12 @@ def main() -> int:
     check("BUG-008" in r.stdout and "Trạng thái: đóng" in r.stdout and "BUG-007" not in r.stdout, "bugs <mã> --full: in cả khối", r.stdout)
     bugs_md.write_text(bugs_keep.rstrip("\n") + "\n\n## BUG-009 — <script> trong ô tên chạy khi xem danh sách\n- Trạng thái: mở\n"
                        "\n<!--\n## BUG-010 — bug nháp trong comment\n- Trạng thái: mở\n-->\n"
-                       "\n## BUG-011 — Bug đã đóng\n- Trạng thái: đóng\n")
+                       "\n## BUG-011 — Bug đã đóng\n- Trạng thái: đóng\n"
+                       "\n## BUG-012 — Ô tên chạy mã khi nhập - <script>\n- Trạng thái: mở\n"
+                       "\n## BUG-013 — Xuất hoá đơn sai tổng\n- Trạng thái: mở\n")
     r = q("bugs", "--for", "script")
-    check("BUG-009" in r.stdout, "bugs: tiêu đề bắt đầu bằng `<script>` không bị coi là khối khuôn", r.stdout)
+    check("BUG-009" in r.stdout and "BUG-012" in r.stdout, "bugs: tiêu đề chứa `<script>` (đầu hay cuối) không bị coi là khối khuôn", r.stdout)
+    check("BUG-013" in q("bugs", "--for", "hóa đơn").stdout, "bugs --for: `hóa đơn` (dấu kiểu mới) khớp bug ghi `hoá đơn`", "")
     r = q("bugs")
     check("BUG-009" in r.stdout and "BUG-010" not in r.stdout and "BUG-011" not in r.stdout and "đang mở" in r.stdout,
           "bugs (không tham số): đủ bug đang mở, bỏ bug trong comment và bug đã đóng", r.stdout)
@@ -1010,6 +1017,17 @@ def main() -> int:
     r = q("xem", str(ev))
     check("- SAI `c.png`" in r.stdout and "- MỚI `resp.json`" in r.stdout and "`a.png`" not in r.stdout,
           "xem: ca sổ ghi `sai` luôn mở lại; bằng chứng không phải ảnh cũng được liệt kê", r.stdout)
+    hr = hashlib.sha1(b"{}").hexdigest()[:10]
+    (ev / "sub").mkdir()
+    (ev / "sub" / "d.png").write_bytes(b"anh-d")
+    hd = hashlib.sha1(b"anh-d").hexdigest()[:10]
+    (ev / "_xem.md").write_text(f"- `a.png` · {ha} · Sai · lệch\n- `c.png` · {hc} · NG\n- `resp.json` · {hr} · ?\n"
+                                f"- `sub\\d.png` · {hd} · đúng\n- `mat.png` · {ha} · đúng\n")
+    r = q("xem", str(ev))
+    check("- SAI `a.png`" in r.stdout and "- SAI `c.png`" in r.stdout and "- SAI `resp.json`" in r.stdout,
+          "xem: sổ ghi `Sai` / `NG` / không rõ → luôn mở lại", r.stdout)
+    check("sub/d.png" not in r.stdout and "- MẤT `mat.png`" in r.stdout,
+          "xem: đường dẫn `\\` trong sổ vẫn khớp; file có trong sổ mà đã mất → báo MẤT", r.stdout)
     shutil.rmtree(ev)
     r = run([sys.executable, "-c", "import sys; sys.path.insert(0, '.claude/qa-scripts'); import qa_check as q; "
              "own = q.QA / 'evidence' / 'r-xem' / 'TC-X'; own.mkdir(parents=True); (own / '_xem.md').write_text('x'); "
@@ -1035,6 +1053,18 @@ def main() -> int:
     r = q("tokens", str(lg))
     check("lượt trả lời phiên chính: 3" in r.stdout, "tokens: nhiều dòng cùng message.id (một lượt chia khối) chỉ tính một lượt", r.stdout)
     (lg / "s2.jsonl").unlink()
+    lg2 = vp / "log [1]"
+    lg2.mkdir()
+    (lg2 / "p.jsonl").write_text("\n".join(json.dumps(x) for x in (
+        {"type": "assistant", "timestamp": "2026-01-01T00:00:00Z", "message": {"id": "a", "usage": {"input_tokens": 100}}},
+        {"type": "assistant", "timestamp": "2026-02-01T00:00:00Z", "message": {"id": "b", "usage": {"input_tokens": 200}}},
+        {"type": "assistant", "timestamp": "2026-02-01T00:00:00Z", "isSidechain": True, "message": {"id": "c", "usage": {"input_tokens": 900000}}},
+        {"type": "assistant", "timestamp": "2026-02-01T00:00:00Z", "message": {"id": "d", "usage": {"input_tokens": "abc"}}})) + "\n")
+    r = q("tokens", str(lg2))
+    check(r.returncode == 0 and "lượt trả lời phiên chính: 2" in r.stdout and "[subagent]" in r.stdout,
+          "tokens: thư mục có `[ ]` đọc được; dòng isSidechain tính vào subagent; usage lạ không làm crash", r.stdout + r.stderr)
+    check("lượt trả lời phiên chính: 1" in q("tokens", str(lg2), "--since", "2026-01-15").stdout, "tokens --since: bỏ lượt trước ngày", "")
+    shutil.rmtree(lg2)
     check(q("tokens", str(vp / "khong-co")).returncode == 1, "tokens: không có log → báo, exit 1", "")
     shutil.rmtree(lg)
     # hồ sơ quy trình: dự án không theo TC → status không báo quan điểm / TC / run của kit
@@ -1054,6 +1084,12 @@ def main() -> int:
     (vp / "qa/automation/tmp-target-1.json").write_text("{}")
     check("1 file tạm còn sót trong qa/ (automation/tmp-target-1.json)" in q("status").stdout, "status: file `tmp-` còn sót → nhắc", "")
     (vp / "qa/automation/tmp-target-1.json").unlink()
+    for d in ("qa/automation/node_modules/x", "qa/evidence/r9/TC-1"):
+        (vp / d).mkdir(parents=True, exist_ok=True)
+        (vp / d / "tmp-cache.tmp").write_text("x")
+    check("file tạm còn sót" not in q("status").stdout, "status: không quét file tạm trong node_modules / evidence (nhanh, không báo nhầm)", "")
+    shutil.rmtree(vp / "qa/automation/node_modules")
+    shutil.rmtree(vp / "qa/evidence/r9")
     # an-toan: luật an toàn dạng máy đọc
     at = vp / "qa/an-toan.json"
     check(at.is_file() and json.loads(at.read_text(encoding="utf-8"))["quy_tac"], "cài mới có qa/an-toan.json mẫu", "")
@@ -1065,8 +1101,10 @@ def main() -> int:
         {"doi_tuong": "*", "thao_tac": "in", "muc": "hỏi", "nguon": "#64"}]}, ensure_ascii=False), encoding="utf-8")
     r = q("an-toan", "MAN-01", "F8 nhận dữ liệu")
     check(r.returncode == 11 and r.stdout.startswith("cấm") and "#12" in r.stdout, "an-toan: quy tắc * cấm → exit 11, kèm nguồn", r.stdout)
-    r = q("an-toan", "man-04", "bấm F8 nhận dữ liệu thật")
+    r = q("an-toan", "man-04", "F8 nhận dữ liệu")
     check(r.returncode == 0 and "#48" in r.stdout, "an-toan: quy tắc đúng tên đối tượng thắng * (không phân biệt hoa thường)", r.stdout)
+    r = q("an-toan", "man-04", "bấm F8 nhận dữ liệu thật")
+    check(r.returncode == 10 and "thật" in r.stdout, "an-toan: thao tác có từ thừa ngoài cụm từ quy tắc `được` → hỏi, nêu phần thừa", r.stdout)
     r = q("an-toan", "MAN-02", "in")
     check(r.returncode == 10 and "#64" in r.stdout, "an-toan: cùng độ cụ thể → mức chặt hơn thắng", r.stdout)
     check(q("an-toan", "MAN-02", "xoá bản ghi").returncode == 10, "an-toan: không có quy tắc → hỏi (exit 10)", "")
@@ -1077,7 +1115,18 @@ def main() -> int:
           "an-toan: khớp nguyên từ — quy tắc `in` không khớp `login` (không cho phép nhầm)", "")
     check(q("an-toan", "MAN-02", "F8").returncode == 10,
           "an-toan: hỏi mơ hồ (`F8`) không nhận mức của quy tắc cụ thể hơn (`F8 nhận dữ liệu`) → hỏi", "")
-    check(q("an-toan", "MAN-02", "bấm in phiếu").returncode == 0, "an-toan: cụm từ quy tắc nằm trọn trong thao tác → khớp", "")
+    check(q("an-toan", "MAN-02", "in").returncode == 0, "an-toan: hỏi đúng cụm từ quy tắc `được` → được", "")
+    check(q("an-toan", "MAN-02", "in F8 nhận dữ liệu").returncode == 0, "an-toan: thao tác ghép từ nhiều quy tắc `được` → được", "")
+    at.write_text(json.dumps({"quy_tac": [
+        {"doi_tuong": "*", "thao_tac": "xem", "muc": "được", "nguon": "#5"},
+        {"doi_tuong": "MAN-04", "thao_tac": "lưu", "muc": "được", "nguon": "#6"},
+        {"doi_tuong": "MAN-04", "thao_tac": "xoá dữ liệu có sẵn QA", "muc": "được", "nguon": "#7"},
+        {"doi_tuong": "*", "thao_tac": "xoá dữ liệu có sẵn", "muc": "hỏi", "nguon": "#8"}]}, ensure_ascii=False), encoding="utf-8")
+    for o, a in (("MAN-1", "xem rồi xoá toàn bộ khách hàng"), ("MAN-04", "lưu đè dữ liệu production"),
+                 ("MAN-04", "xoá dữ liệu có sẵn QA và dữ liệu thật")):
+        check(q("an-toan", o, a).returncode == 10, f"an-toan đối kháng: `{a}` không được trả `được`", "")
+    check(q("an-toan", "MAN-04", "xóa dữ liệu có sẵn QA").returncode == 0,
+          "an-toan: quy tắc tên riêng cụ thể hơn thay quy tắc * (kèm chuẩn dấu xóa/xoá)", "")
     at.write_text(json.dumps({"quy_tac": [
         {"doi_tuong": "*", "thao_tac": "gửi thông báo tới người thật", "muc": "cấm", "nguon": "#1"},
         {"doi_tuong": "F8", "thao_tac": "gửi", "muc": "được", "nguon": "#2"},

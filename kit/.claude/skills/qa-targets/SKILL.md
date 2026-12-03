@@ -55,6 +55,8 @@ Một sản phẩm thường có nhiều target (web + api + mobile) — mỗi t
 1. **Chỉ đứng trong vùng test**: tài khoản/tenant/thư mục/bucket test khai ở `QA.md`. Bản ghi/file tạo ra
    mang prefix `QA-<run-id>-`. Không ghi/sửa/xoá thứ không mang prefix — trên staging dùng chung, đó là
    dữ liệu của người khác. Thấy dữ liệu người thật → chụp bằng chứng (che dữ liệu cá nhân), dừng, báo S1.
+   Quyết định an toàn riêng của dự án nằm ở `qa/an-toan.json`: trước thao tác ghi / gửi / in / chạy thật gọi
+   `python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <thao tác>` — chỉ exit 0 mới làm (skill qa §1 luật 7).
 2. **Dữ liệu tạo/dọn qua đường chính thức** (UI/API/lệnh của sản phẩm). Không chạm thẳng DB production.
    Staging chỉ khi SCOPE ghi cho phép.
 3. **Hướng ra ngoài**: email/SMS/push chỉ tới địa chỉ test; thanh toán chỉ sandbox; webhook trỏ endpoint

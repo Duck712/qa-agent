@@ -77,7 +77,7 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    `QA-<run-id>-`, không bắn thông báo tới người thật, không tiêu tiền thật, không chạm thẳng DB
    production, không load/stress trừ khi SCOPE khai môi trường riêng.
    Quyết định an toàn của dự án (đối tượng × thao tác → được / hỏi / cấm) ghi thêm vào `qa/an-toan.json` để công cụ và
-   subagent tra bằng máy (`qa_check.py an-toan <đối tượng> <thao tác>`; **chỉ exit 0 mới được làm**, mọi mã khác — kể cả lỗi
+   subagent tra bằng máy (`qa_check.py an-toan <đối tượng> <thao tác>`, hỏi đúng cụm từ trong file; **chỉ exit 0 mới được làm**, mọi mã khác — kể cả lỗi
    lệnh — là không được), không chỉ nằm trong chữ; DECISIONS vẫn ghi nguyên văn.
 8. **Tiếng Việt có dấu**, giữ tiếng Anh cho ID (`REQ-`, `TC-`, `BUG-`), API path, lệnh, tên file. Đó là ngôn ngữ của
    file trong `qa/` (qa_check đọc tên trường tiếng Việt). **Bàn giao** bằng ngôn ngữ khác (`QA.md` dòng `Ngôn ngữ bàn
@@ -130,7 +130,7 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    - File nhật ký lớn (DECISIONS, BUGS, RUNLOG, log): tra theo từ khoá (`qa_check.py decisions` / `bugs --for`, `grep`);
      file đã đọc trong phiên không đọc lại trừ khi đã đổi hoặc ngữ cảnh đã bị nén (nén làm mất nội dung đã đọc); file chung
      nhiều phiên cùng ghi → đọc lại đúng đoạn cần trước khi sửa hoặc dựa vào để kết luận.
-   - Ảnh / bằng chứng: mỗi người xem mở mỗi ảnh một lần, vòng sau chỉ mở ảnh mới / đã đổi (`qa-evidence` §6).
+   - Bằng chứng: mỗi người xem mở mỗi file một lần; vòng sau mở file `xem` liệt kê + file có mô tả vừa đổi (`qa-evidence` §6).
    - Đo trước / sau khi đổi cách làm: `qa_check.py tokens` (thước đo phụ; chất lượng là thước đo chính).
 
 ## 2. Danh mục việc QA

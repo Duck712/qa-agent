@@ -64,10 +64,16 @@ def context_tokens(path: str) -> int:
 
 def handoff_note(q, payload: dict) -> str:
     raw = q.field(q.read(q.QA / "QA.md"), HANDOFF_KEY)
-    m = re.match(r"\s*(\d(?:[\d.,_ ]*\d)?)\s*(k|nghìn)?", raw, re.I)   # "300.000" · "200k" · "0 (tắt)"
+    # "300.000" · "150000" · "200k" · "1,5 triệu" · "0 (tắt)" · "tắt"
+    if re.match(r"\s*(?:tắt|off)\b", raw, re.I):
+        return ""
+    m = re.match(r"\s*(\d+(?:[.,]\d+)?)\s*(k|nghìn|triệu)(?!\w)", raw, re.I)
     if m:
-        limit = int(re.sub(r"\D", "", m.group(1))) * (1000 if m.group(2) else 1)
+        limit = int(float(m.group(1).replace(",", ".")) * (1_000_000 if m.group(2).lower() == "triệu" else 1000))
     else:
+        m = re.match(r"\s*(\d(?:[\d.,_ ]*\d)?)", raw)
+        limit = int(re.sub(r"\D", "", m.group(1))) if m else HANDOFF_DEFAULT
+    if 0 < limit < 10000:                            # ghi nhầm (vd "1,5k") → nhắc ở mọi tin nhắn; dùng mặc định
         limit = HANDOFF_DEFAULT
     if limit <= 0:
         return ""

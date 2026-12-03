@@ -295,6 +295,11 @@ def merge_mcp(path: Path, ctx: dict, dry: bool, log: list, old_mcp: dict) -> dic
 
 
 def main() -> int:
+    for st in (sys.stdout, sys.stderr):              # console không phải UTF-8 (cp1252, chạy `python -I`) → không crash vì dấu
+        try:
+            st.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description="Cài bộ qa-agent vào một dự án")
     ap.add_argument("project")
     ap.add_argument("--name", help="tên sản phẩm (mặc định: tên thư mục)")

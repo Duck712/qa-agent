@@ -22,6 +22,8 @@
       Abnormal: sai định dạng, ký tự lạ (toàn giác, khoảng trắng đầu/cuối, emoji, thẻ HTML, chuỗi kiểu SQL), thiếu một
       nửa điều kiện (chỉ có "từ" hoặc "đến"), giá trị ngoài miền (`checklists/form-input.md`, `checklists/abnormal.md`).
       Kể cả khi đội không viết TC mà chạy theo checklist có sẵn. Ca nào ngoài đặc tả → vẫn theo skill `qa` §1 luật 2.
+      Run ghi mức `nhanh` (skill qa luật 10, có DECISIONS): thiếu bộ abnormal mở rộng / ảnh ca không tiêu biểu không tính
+      là lệch; phần không bớt vẫn soát đủ.
 - [ ] Kết quả ghi trong file nói được cả hai phía: normal ra sao, abnormal ra sao (thông báo lỗi, chặn nhập, cắt
       chữ…) — không chỉ "OK".
 - [ ] Mục ghi "không áp dụng" — đối tượng thật sự không có? Có đối tượng mà thiếu dữ liệu → đổi thành BLOCKED / chờ,
@@ -64,8 +66,9 @@
 - Trước vòng 1: tự soát theo danh sách lỗi hay gặp (bài học `máy không chặn được`, lệch của các đơn vị trước — `lessons --for
   "review file test"`); chụp có khoanh ngay từ đầu để khỏi chụp lại.
 - Vòng sau chỉ soát **phần đã sửa** + phần liên quan; soát lại toàn bộ khi sửa ≥ 5 lệch **hoặc** sửa đụng số đếm / tổng /
-  phần dùng chung. Bằng chứng: chỉ mở ảnh mới / đã đổi (`qa-evidence` §6).
-- Từ vòng 2 chỉ còn lệch chữ / ảnh → sửa xong là đóng, không chạy thêm vòng; ảnh chụp lại người làm vẫn mở xem trước khi đóng.
+  phần dùng chung. Bằng chứng: theo `qa-evidence` §6 (file `xem` liệt kê + file có mô tả vừa đổi).
+- Từ vòng 2 chỉ còn lệch chính tả / trình bày / ảnh → sửa xong là đóng, không chạy thêm vòng (sửa câu kết quả, số đếm,
+  kết luận → vẫn thêm vòng cho phần đó); ảnh chụp lại người làm vẫn mở xem trước khi đóng.
 - Lệch không sửa (không đồng ý) → bảng「Lệch chưa sửa」 kèm lý do, đưa người dùng duyệt.
 - Mức chạy `nhanh` (skill qa luật 10) vẫn review; prompt vòng sau nêu số vòng, danh sách đã sửa, sổ xem ảnh riêng của reviewer. (bài học từ dự án)
 - Thay đổi công cụ / script / luật (không phải file kết quả test): reviewer đọc **toàn bộ** diff, không bốc mẫu — tìm lỗi

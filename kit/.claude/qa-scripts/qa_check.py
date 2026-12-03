@@ -25,8 +25,8 @@
                                                                   tra quyết định (kèm dòng sau trỏ về) — thay cho đọc cả DECISIONS.md
     python3 .claude/qa-scripts/qa_check.py bugs [<mã> …] [--for <từ khoá…>] [--full]
                                                                   tra bug (tiêu đề + trạng thái; --full cả khối) — thay cho đọc cả BUGS.md
-    python3 .claude/qa-scripts/qa_check.py xem <thư mục ảnh> [--so <sổ xem ảnh>]
-                                                                  ảnh nào cần mở ở vòng soát này (mới / đã đổi so với sổ) — ảnh chưa đổi khỏi mở lại
+    python3 .claude/qa-scripts/qa_check.py xem <thư mục bằng chứng> [--so <sổ xem>]
+                                                                  file bằng chứng cần mở ở vòng soát này (mới / đã đổi / sổ ghi sai / mất) — file chưa đổi khỏi mở lại
     python3 .claude/qa-scripts/qa_check.py tokens [<thư mục log>] [--since YYYY-MM-DD]
                                                                   đo ngữ cảnh / lãng phí token từ log phiên Claude Code (so trước / sau cải tiến)
     python3 .claude/qa-scripts/qa_check.py an-toan <đối tượng> <thao tác>
@@ -1748,7 +1748,7 @@ def lesson_rows(text: str | None = None) -> list[dict]:
 
 
 def fold_key(s: str) -> str:
-    return re.sub(r"[\s_\-–—/]+", " ", unicodedata.normalize("NFC", s or "").casefold()).strip()
+    return tone(re.sub(r"[\s_\-–—/]+", " ", unicodedata.normalize("NFC", s or "").casefold()).strip())
 
 
 def lessons_like(query: str, rows: list[dict] | None = None, top: int = 5) -> list[tuple[float, dict]]:
@@ -1926,7 +1926,11 @@ def size_warnings() -> list[str]:
                            "được · hỏi · cấm — `an-toan` sẽ coi là phải hỏi")
         except (ValueError, AttributeError) as e:
             out.append(f"qa/an-toan.json không đọc được ({e}) — `an-toan` trả `hỏi` cho mọi thao tác tới khi sửa")
-    tmp = sorted(p.relative_to(QA).as_posix() for p in QA.rglob("*") if p.is_file() and (p.name.startswith("tmp-") or p.suffix == ".tmp"))
+    tmp = []
+    for d, dirs, fs in os.walk(QA):                 # bỏ thư mục lớn / thư viện: status chạy mỗi phiên, phải nhanh
+        dirs[:] = [x for x in dirs if x not in ("evidence", "node_modules", ".venv", "venv", ".git", "__pycache__")]
+        tmp += [Path(d, f).relative_to(QA).as_posix() for f in fs if f.startswith("tmp-") or f.endswith(".tmp")]
+    tmp.sort()
     if tmp:
         out.append(f"{len(tmp)} file tạm còn sót trong qa/ ({', '.join(tmp[:5])}{'…' if len(tmp) > 5 else ''}) — xoá file của "
                    "mình sau khi xong (skill qa §7); dễ chạy nhầm file của lần trước")
@@ -1990,7 +1994,9 @@ def cmd_lessons(args: list[str]) -> int:
         print(f"# {len(sim)} bài học có sẵn giống / gần giống — báo người dùng chọn: thêm mới · gộp vào bài nào · "
               "chỉ là vi phạm bài cũ (không thêm)")
         for s, r in sim:
-            hint = "" if "máy chặn" in (r.get("state_full") or "") else " · chưa có máy chặn — nếu là nhắc lại thì đề xuất phép kiểm"
+            sf = r.get("state_full") or ""
+            hint = ("" if "máy chặn" in sf else " · đã có lệnh kiểm tay — nếu vẫn lặp thì đề xuất cho chạy tự động" if "lệnh kiểm" in sf
+                    else " · chưa có máy chặn — nếu là nhắc lại thì đề xuất phép kiểm")
             print(f"- [{s:.2f}] {r['day']} [{r['kind']}] ({r['state'] or '?'}{hint}) {r['text'][:220]}")
         return 0
     if "--archive" in args:
@@ -2085,7 +2091,7 @@ def cmd_bugs(args: list[str]) -> int:
         return 1
     text = re.sub(r"<!--.*?-->", "", read(path), flags=re.S)
     bugs = [b for b in re.split(r"(?m)^(?=##\s+BUG-\d+)", text)
-            if re.match(r"##\s+BUG-\d+", b) and not re.search(r"[—-]\s*<[^<>]*>\s*$", b.splitlines()[0])]
+            if re.match(r"##\s+BUG-\d+", b) and not re.match(r"##\s+BUG-\d+\s*[—-]\s*<[^<>]*>\s*$", b.splitlines()[0])]
     num = lambda b: int(re.match(r"##\s+BUG-(\d+)", b).group(1))
 
     def head(b: str) -> str:
@@ -2129,16 +2135,22 @@ def cmd_xem(args: list[str]) -> int:
     for line in read(so).splitlines():
         m = re.search(r"`([^`]+)`\s*·\s*([0-9a-f]{10})\b(.*)", line)
         if m:
-            known[m.group(1)] = m.group(2)
-            if re.match(r"\s*·\s*sai\b", m.group(3)):
-                bad.add(m.group(1))
+            key = m.group(1).replace("\\", "/")
+            known[key] = m.group(2)
+            v = re.match(r"\s*·\s*([^·]+)", m.group(3))
+            if not v or not re.fullmatch(r"(?i)\s*(?:đúng|ok|đạt)\s*", v.group(1)):
+                bad.add(key)                     # sai / NG / lệch / không ghi rõ → luôn mở lại
     new, changed, wrong, same, locked = [], [], [], 0, []
     evs = sorted(x for x in root.rglob("*") if x.is_file() and not x.name.startswith(XEM_PREFIX) and x.resolve() != so.resolve())
     for x in evs:
         rel = x.relative_to(root).as_posix()
         try:
-            h = hashlib.sha1(x.read_bytes()).hexdigest()[:10]
-        except OSError:
+            sha = hashlib.sha1()
+            with x.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):   # băm theo khối — video lớn không đầy bộ nhớ
+                    sha.update(chunk)
+            h = sha.hexdigest()[:10]
+        except (OSError, MemoryError):
             locked.append(rel)
             continue
         if rel not in known:
@@ -2149,13 +2161,16 @@ def cmd_xem(args: list[str]) -> int:
             wrong.append((rel, h))
         else:
             same += 1
+    gone = sorted(set(known) - {x.relative_to(root).as_posix() for x in evs})
     print(f"# {len(evs)} file bằng chứng · chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): {same} · mới: {len(new)} · "
-          f"đã đổi: {len(changed)} · ca sai (mở lại): {len(wrong)} — sổ: {so}")
+          f"đã đổi: {len(changed)} · ca sai / chưa rõ (mở lại): {len(wrong)} · mất: {len(gone)} — sổ: {so}")
     for tag, lst in (("MỚI", new), ("ĐỔI", changed), ("SAI", wrong)):
         for rel, h in lst:
             print(f"- {tag} `{rel}` · {h}")
     for rel in locked:
         print(f"- KHÔNG ĐỌC ĐƯỢC `{rel}` (đang bị khoá?) — mở tay")
+    for rel in gone:
+        print(f"- MẤT `{rel}` — có trong sổ, không còn trong thư mục: bằng chứng bị xoá / đổi tên? kiểm lại")
     if new or changed or wrong or locked:
         print("Mở đúng các file trên (kèm file có mô tả vừa đổi); xem xong ghi / sửa 1 dòng mỗi file vào sổ: "
               "- `<file>` · <hash> · đúng|sai · <lý do ngắn>")
@@ -2170,10 +2185,16 @@ def cmd_tokens(args: list[str]) -> int:
     pos = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--since")]
     base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(ROOT))
     root = Path(pos[0]) if pos else base
-    files = glob.glob(str(root / "**" / "*.jsonl"), recursive=True)
+    files = sorted(str(p) for p in root.rglob("*.jsonl")) if root.is_dir() else []   # rglob: tên thư mục có [ ] không bị hiểu là mẫu
     if not files:
         print(f"không thấy log phiên (.jsonl) ở {root} — truyền thư mục log: tokens <thư mục>", file=sys.stderr)
         return 1
+
+    def toint(v) -> int:
+        try:
+            return int(v or 0)
+        except (TypeError, ValueError):
+            return 0
 
     def kind(name: str, inp: dict) -> str:
         if name == "Read":
@@ -2210,13 +2231,14 @@ def cmd_tokens(args: list[str]) -> int:
                 mid = m.get("id") or o.get("requestId")
                 if o.get("type") == "assistant" and isinstance(u, dict) and not (mid and mid in ids):
                     ids.add(mid)
-                    c = sum(int(u.get(x) or 0) for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-                    tot[k][0] += c
-                    tot[k][1] += int(u.get("output_tokens") or 0)
-                    if k == "chính" and c:
+                    kk = "subagent" if o.get("isSidechain") else k
+                    c = sum(toint(u.get(x)) for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+                    tot[kk][0] += c
+                    tot[kk][1] += toint(u.get("output_tokens"))
+                    if kk == "chính" and c:
                         turns.append(c)
                     for n, v in cur.items():
-                        part[k][n] = part[k].get(n, 0) + v
+                        part[kk][n] = part[kk].get(n, 0) + v
                 body = m.get("content")
                 if not isinstance(body, list):
                     continue
@@ -2258,11 +2280,12 @@ def cmd_an_toan(args: list[str]) -> int:
     """Tra `qa/an-toan.json` cho công cụ / subagent trước bước ghi / gửi / in / chạy thật — luật an toàn dạng máy đọc, không
     dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ (nguyên từ) nằm trọn
     trong thao tác hỏi. Khớp nhiều quy tắc → mức chặt nhất, trừ quy tắc `*` bị quy tắc tên riêng cụ thể hơn (cụm từ chứa trọn
-    cụm từ của nó) thay thế. Không có quy tắc / file hỏng → `hỏi`. Chỉ exit 0 mới được làm; mọi mã khác coi là không được."""
+    cụm từ của nó) thay thế. Ra `được` chỉ khi MỌI từ của thao tác hỏi nằm trong cụm từ các quy tắc `được` đã khớp (từ thừa
+    = việc chưa được cho phép → `hỏi`). Không có quy tắc / file hỏng → `hỏi`. Chỉ exit 0 mới được làm; mã khác = không được."""
     if len(args) < 2:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
         return 2
-    obj, act = tone(fold_key(args[0])), fold_key(" ".join(args[1:]))
+    obj, act = fold_key(args[0]), fold_key(" ".join(args[1:]))
     path = QA / "an-toan.json"
     try:
         rules = json.loads(read(path) or "{}").get("quy_tac", [])
@@ -2273,13 +2296,13 @@ def cmd_an_toan(args: list[str]) -> int:
     # khớp theo nguyên từ, một chiều: cụm từ của quy tắc phải nằm trọn trong thao tác được hỏi — "in" không khớp "login",
     # hỏi mơ hồ ("F8") không nhận mức của quy tắc cụ thể hơn ("F8 nhận dữ liệu") → không có quy tắc → hỏi
     def phrase_in(rule: str, asked: str) -> bool:
-        rw, aw = re.findall(r"\w+", tone(rule)), re.findall(r"\w+", tone(asked))
+        rw, aw = re.findall(r"\w+", rule), re.findall(r"\w+", asked)
         return bool(rw) and any(aw[k:k + len(rw)] == rw for k in range(len(aw) - len(rw) + 1))
     hits = []
     for r in rules if isinstance(rules, list) else []:
         if not isinstance(r, dict):
             continue
-        o, a = tone(fold_key(str(r.get("doi_tuong", "")))), fold_key(str(r.get("thao_tac", "")))
+        o, a = fold_key(str(r.get("doi_tuong", ""))), fold_key(str(r.get("thao_tac", "")))
         lvl = str(r.get("muc", "")).strip().lower()
         if o in ("*", obj) and a and phrase_in(a, act):
             hits.append((o != "*", strict.get(lvl, 1), lvl if lvl in strict else "hỏi", r, a))
@@ -2292,6 +2315,15 @@ def cmd_an_toan(args: list[str]) -> int:
     # còn lại lấy mức CHẶT NHẤT — thao tác gộp nhiều việc ("đọc rồi xoá …") hay quy tắc riêng cụm từ rộng không mở được điều cấm
     live = named + [h for h in hits if not h[0] and not any(phrase_in(h[4], n[4]) for n in named)]
     _, _, lvl, r, _ = max(live, key=lambda h: (h[1], h[0]))
+    if lvl == "được":
+        # từ thừa = việc khác gộp vào ("xem rồi xoá …", "… và dữ liệu thật") chưa có quy tắc nào cho phép → hỏi
+        ok_words = {w for h in live for w in re.findall(r"\w+", h[4])}
+        extra = [w for w in re.findall(r"\w+", " ".join(args[1:])) if fold_key(w) not in ok_words]   # in đúng chữ người dùng gõ
+        if extra:
+            print(f"hỏi — `{' '.join(args[1:])}` có phần chưa có quy tắc cho phép ({' '.join(extra[:8])}); gần nhất: "
+                  f"{r.get('doi_tuong')} · {r.get('thao_tac')} · được (nguồn: {r.get('nguon') or '?'}). Hỏi đúng cụm từ "
+                  "trong file nếu thao tác chỉ có vậy, không thì hỏi người dùng")
+            return SAFE_EXIT["hỏi"]
     print(f"{lvl} — {r.get('doi_tuong')} · {r.get('thao_tac')} (nguồn: {r.get('nguon') or '?'})"
           + (f" · {r['ghi_chu']}" if r.get("ghi_chu") else ""))
     return SAFE_EXIT[lvl]
