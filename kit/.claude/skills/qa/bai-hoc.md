@@ -31,6 +31,13 @@ Hai tầng, để kinh nghiệm không mất khi hết phiên:
   Có bài giống / gần giống → **không tự thêm, không tự gộp**: báo người dùng bài định thêm + các bài cũ giống + đề xuất
   (thêm dòng mới · gộp vào bài nào, viết lại thế nào · chỉ là vi phạm bài cũ, không thêm) và chờ quyết. Không có bài
   giống → ghi ngay. Gộp thì giữ đủ ý + nguồn của các dòng cũ.
+- **Lỗi lặp lần 2 → máy kiểm**: người dùng nhắc lại một luật đã có (bài học / quy trình), hoặc cùng một lỗi lặt vặt xuất
+  hiện lần thứ 2 → luật viết bằng chữ chưa đủ giữ. Ngoài việc ghi / gộp bài học, **đề xuất một phép kiểm bằng máy** chặn
+  được lỗi đó: lệnh kiểm file của dự án, `qa_check`, hook, hoặc điều kiện kiểm trong công cụ chạy test. Đề xuất nêu: lỗi
+  nào, kiểm ở đâu, chạy lúc nào, ảnh hưởng chất lượng; người dùng duyệt mới viết. Viết xong → trạng thái bài
+  `đã áp (máy chặn: <lệnh>)`, chạy thử trên file / lần chạy cũ đã mắc lỗi để chắc máy bắt được. Lỗi cần phán đoán, máy
+  không chặn được → ghi rõ `máy không chặn được` và đưa vào danh sách tự soát trước review (`deliverable-review.md`).
+  (bài học từ dự án: luật đã có máy chặn thì không tái phạm; luật chỉ bằng chữ bị nhắc lại nhiều lần)
 - **Bug lọt vì thiếu quan điểm**: bug tìm được mà không quan điểm nào phủ → dòng loại `lỗ quan điểm` + đề xuất quan
   điểm mới cho tính năng đó (người dùng duyệt).
 - **Giữ gọn**: dòng `đã nâng`/`bỏ` → `qa_check.py lessons --archive` cất sang `LESSONS-archive.md`; bài na ná → gộp;

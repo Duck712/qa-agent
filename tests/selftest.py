@@ -918,6 +918,10 @@ def main() -> int:
     check(hp("chạy smoke trên staging giúp").stdout.strip() == "", "hook_prompt: tin nhắn thường → im lặng")
     check(hp("viết TC: tên hiển thị không bao giờ được trống, luôn luôn cắt khoảng trắng").stdout.strip() == "",
           "hook_prompt: mô tả yêu cầu có 'không bao giờ'/'luôn luôn' → không nhắc nhầm")
+    check("phép kiểm bằng máy" in hp("đã bảo rồi, sao lại quên ghi ngày").stdout, "hook_prompt: nhắc lại luật → nhắc đề xuất máy kiểm")
+    r = q("lessons", "--like", "Staging hết phiên sau 30 phút, đăng nhập lại trước mỗi nhóm")
+    check("Staging hết phiên" in r.stdout and "chưa có máy chặn" in r.stdout,
+          "lessons --like: bài giống chưa có máy chặn → gợi ý đề xuất phép kiểm", r.stdout)
     r = q("lessons", "--archive")
     check("Đã cất 1" in r.stdout and "kho chung" not in les.read_text() and "kho chung" in (vp / "qa/LESSONS-archive.md").read_text(),
           "lessons --archive: cất dòng đã nâng sang LESSONS-archive.md", r.stdout)

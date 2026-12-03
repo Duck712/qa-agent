@@ -1926,7 +1926,8 @@ def cmd_lessons(args: list[str]) -> int:
         print(f"# {len(sim)} bài học có sẵn giống / gần giống — báo người dùng chọn: thêm mới · gộp vào bài nào · "
               "chỉ là vi phạm bài cũ (không thêm)")
         for s, r in sim:
-            print(f"- [{s:.2f}] {r['day']} [{r['kind']}] ({r['state'] or '?'}) {r['text'][:220]}")
+            hint = "" if "máy chặn" in (r["state"] or "") else " · chưa có máy chặn — nếu là nhắc lại thì đề xuất phép kiểm"
+            print(f"- [{s:.2f}] {r['day']} [{r['kind']}] ({r['state'] or '?'}{hint}) {r['text'][:220]}")
         return 0
     if "--archive" in args:
         text = read(path)

@@ -38,7 +38,9 @@ def main() -> int:
           "thành việc cần làm khác đi, Nguồn: trích lời người dùng, Phạm vi áp nếu chỉ đúng cho một target/công đoạn, Trạng thái `mới`), rồi nói ra "
           "đã ghi. TRƯỚC khi ghi: chạy `qa_check.py lessons --like \"<ý chính>\"` — có bài giống / gần giống thì KHÔNG tự "
           "thêm hay gộp: báo người dùng bài định thêm + các bài cũ giống + đề xuất (thêm mới / gộp vào bài nào / chỉ là vi "
-          "phạm bài cũ) rồi chờ quyết; không có bài giống → ghi ngay. Không phải sửa lưng → bỏ qua nhắc này.")
+          "phạm bài cũ) rồi chờ quyết; không có bài giống → ghi ngay. Nếu đây là nhắc lại một luật đã có (bài cũ / quy trình) → "
+          "ngoài ghi bài học, đề xuất phép kiểm bằng máy để lần sau không lặp (skill qa bai-hoc.md 「Lỗi lặp lần 2 → máy "
+          "kiểm」). Không phải sửa lưng → bỏ qua nhắc này.")
     return 0
 
 
