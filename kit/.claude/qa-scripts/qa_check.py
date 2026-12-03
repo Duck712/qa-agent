@@ -1908,6 +1908,8 @@ def size_warnings() -> list[str]:
     if (QA / "an-toan.json").is_file():
         try:
             rules = json.loads(read(QA / "an-toan.json") or "{}").get("quy_tac", [])
+            if not isinstance(rules, list):
+                raise ValueError("`quy_tac` phải là danh sách")
             bad = [i + 1 for i, r in enumerate(rules) if not isinstance(r, dict) or not r.get("doi_tuong") or not r.get("thao_tac")
                    or str(r.get("muc", "")).strip().lower() not in SAFE_EXIT]
             if bad:
@@ -2223,8 +2225,8 @@ def cmd_tokens(args: list[str]) -> int:
 
 def cmd_an_toan(args: list[str]) -> int:
     """Tra `qa/an-toan.json` cho công cụ / subagent trước bước ghi / gửi / in / chạy thật — luật an toàn dạng máy đọc, không
-    dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ nằm trong thao tác
-    hỏi (hoặc ngược lại). Đúng tên thắng `*`; cùng độ cụ thể → mức chặt hơn thắng. Không có quy tắc / file hỏng → `hỏi`."""
+    dựa vào trí nhớ. Khớp: `doi_tuong` đúng tên (không phân biệt hoa thường) hoặc `*`; `thao_tac` là cụm từ (nguyên từ) nằm trọn
+    trong thao tác hỏi. Đúng tên thắng `*`; cùng độ cụ thể → mức chặt hơn thắng. Không có quy tắc / file hỏng → `hỏi`."""
     if len(args) < 2:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
         return 2
@@ -2236,13 +2238,18 @@ def cmd_an_toan(args: list[str]) -> int:
         print(f"hỏi — qa/an-toan.json không đọc được ({e}); hỏi người dùng")
         return SAFE_EXIT["hỏi"]
     strict = {"được": 0, "hỏi": 1, "cấm": 2}
+    # khớp theo nguyên từ, một chiều: cụm từ của quy tắc phải nằm trọn trong thao tác được hỏi — "in" không khớp "login",
+    # hỏi mơ hồ ("F8") không nhận mức của quy tắc cụ thể hơn ("F8 nhận dữ liệu") → không có quy tắc → hỏi
+    def phrase_in(rule: str, asked: str) -> bool:
+        rw, aw = re.findall(r"\w+", rule), re.findall(r"\w+", asked)
+        return bool(rw) and any(aw[k:k + len(rw)] == rw for k in range(len(aw) - len(rw) + 1))
     hits = []
     for r in rules if isinstance(rules, list) else []:
         if not isinstance(r, dict):
             continue
         o, a = fold_key(str(r.get("doi_tuong", ""))), fold_key(str(r.get("thao_tac", "")))
         lvl = str(r.get("muc", "")).strip().lower()
-        if o in ("*", obj) and a and (a in act or act in a):
+        if o in ("*", obj) and a and phrase_in(a, act):
             hits.append((o != "*", strict.get(lvl, 1), lvl if lvl in strict else "hỏi", r))
     if not hits:
         print(f"hỏi — chưa có quy tắc cho `{args[0]}` · `{' '.join(args[1:])}` trong qa/an-toan.json: hỏi người dùng, ghi DECISIONS, "

@@ -1038,6 +1038,16 @@ def main() -> int:
     r = q("an-toan", "MAN-02", "in")
     check(r.returncode == 10 and "#64" in r.stdout, "an-toan: cùng độ cụ thể → mức chặt hơn thắng", r.stdout)
     check(q("an-toan", "MAN-02", "xoá bản ghi").returncode == 10, "an-toan: không có quy tắc → hỏi (exit 10)", "")
+    at.write_text(json.dumps({"quy_tac": [{"doi_tuong": "*", "thao_tac": "in", "muc": "được", "nguon": "#63"},
+                                          {"doi_tuong": "*", "thao_tac": "F8 nhận dữ liệu", "muc": "được", "nguon": "#48"}]},
+                             ensure_ascii=False), encoding="utf-8")
+    check(q("an-toan", "MAN-02", "đăng nhập login").returncode == 10,
+          "an-toan: khớp nguyên từ — quy tắc `in` không khớp `login` (không cho phép nhầm)", "")
+    check(q("an-toan", "MAN-02", "F8").returncode == 10,
+          "an-toan: hỏi mơ hồ (`F8`) không nhận mức của quy tắc cụ thể hơn (`F8 nhận dữ liệu`) → hỏi", "")
+    check(q("an-toan", "MAN-02", "bấm in phiếu").returncode == 0, "an-toan: cụm từ quy tắc nằm trọn trong thao tác → khớp", "")
+    at.write_text(json.dumps({"quy_tac": {"doi_tuong": "*"}}), encoding="utf-8")
+    check("`quy_tac` phải là danh sách" in q("status").stdout, "status: `quy_tac` không phải danh sách → báo đúng", "")
     at.write_text("{hỏng", encoding="utf-8")
     check(q("an-toan", "MAN-01", "in").returncode == 10 and "an-toan.json không đọc được" in q("status").stdout,
           "an-toan: file hỏng → hỏi + status nhắc", "")
