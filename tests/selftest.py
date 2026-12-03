@@ -995,6 +995,12 @@ def main() -> int:
     check("Ngày theo kế hoạch" in r.stdout and "chưa có máy chặn" not in r.stdout,
           "lessons --like: bài đã có máy chặn → không gợi ý đề xuất phép kiểm nữa", r.stdout)
     check("bài học dài > 1500 ký tự (2026-09-08)" in q("status").stdout, "status: bài học quá dài (gộp nhiều lần) → nhắc chuyển luật vào quy trình", "")
+    les.write_text(les_keep.rstrip("\n") + "".join(f"\n| 2026-09-{d:02d} | cách làm | Bài máy chặn {d} " + "chữ dài " * 90
+                                                   + "| x | đã áp (máy chặn: check) | web |" for d in range(1, 28)) * 3 + "\n")
+    r = q("status")
+    check("chưa mở đầu bằng **tiêu đề**" not in r.stdout and "KB mỗi phiên" not in r.stdout,
+          "status: bài `máy chặn` (không nạp đầu phiên) không bị tính vào cảnh báo bài dài / dung lượng nạp", r.stdout)
+    check("bài học đang hiệu lực (đầu phiên" not in q("lessons").stdout, "lessons: bài `máy chặn` không tính vào cảnh báo quá nhiều bài", "")
     les.write_text(les_keep.rstrip("\n") + "\n| 2026-09-09 | cách làm | **Xuất báo cáo tháng** — mở file xuất kiểm số trang | x | "
                    "mới (chưa có máy chặn) | |\n| 2026-09-10 | cách làm | **Kiểm ngày lịch** — chạy lệnh kiểm ngày trước khi ghi | x | "
                    "đã áp (lệnh kiểm: check_ngay.py) | |\n")
@@ -1188,6 +1194,12 @@ def main() -> int:
     for o, a in (("*", "in"), ("", "in"), ("!!", "in"), ("MAN-01", "*"), ("MAN-01", ""), ("MAN-01", "!!")):
         check(at_rc(o, a) == 10, f"an-toan: đối tượng `{o}` / thao tác `{a}` rỗng hoặc `*` → hỏi", "")
     check(q("an-toan", "MAN-01").returncode == 2, "an-toan: thiếu đối số → exit 2 (không phải 0)", "")
+    check(q("an-toan", "MAN-04", "xoá", "bản", "ghi", "QA").returncode == 0, "an-toan: thao tác truyền thành nhiều đối số vẫn ghép đúng", "")
+    at_rules(("X", "in", " Được ", "#1"), ("Y", "in", "CẤM", "#2"))
+    check(at_rc("X", "in") == 0 and at_rc("Y", "in") == 11 and "an-toan.json" not in q("status").stdout,
+          "an-toan: `muc` khác hoa thường / có khoảng trắng vẫn nhận đúng", "")
+    at_rules(("X", "gửi mail", "cấm", "#1"), ("X", "gửi email", "được", "#2"))
+    check(at_rc("X", "gửi email") == 10, "an-toan: từ nằm trong từ khác (mail ⊂ email) → gần quy tắc cấm → hỏi", "")
 
     # 2. mức chặt nhất; quy tắc được cụ thể hơn thay quy tắc cấm / hỏi chỉ khi trùng đúng thao tác hỏi
     at_rules(("*", "nhận dữ liệu", "cấm", "#12"), ("MAN-04", "nhận dữ liệu", "được", "#48"), ("X", "in", "được", "#63"),

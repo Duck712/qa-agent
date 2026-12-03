@@ -1991,7 +1991,7 @@ def size_warnings() -> list[str]:
     if longs:
         out.append(f"{len(longs)} bài học dài > {LESSON_LONG} ký tự chưa mở đầu bằng **tiêu đề** ({', '.join(r['day'] for r in longs[:6])}"
                    f"{'…' if len(longs) > 6 else ''}) — thêm tiêu đề in đậm ngắn để đầu phiên hiện đúng ý")
-    huge = [r for r in active if len(plain(r["text"])) > LESSON_TOO_LONG]
+    huge = [r for r in active if len(plain(r["text"])) > LESSON_TOO_LONG]   # cả bài máy chặn: vẫn gửi tester qua `lessons --for`
     if huge:
         out.append(f"{len(huge)} bài học dài > {LESSON_TOO_LONG} ký tự ({', '.join(r['day'] for r in huge[:6])}{'…' if len(huge) > 6 else ''}) "
                    "— bài gộp nhiều lần thành sổ luật: phần luật chuyển vào quy trình (một luật một nơi), bài chỉ giữ việc cần làm + "
@@ -2120,8 +2120,9 @@ def cmd_lessons(args: list[str]) -> int:
             print(f"  ⚠ trùng: \"{r['text'][:60]}\" ({seen[k]} và {r['day']}) — gộp thành một dòng")
         seen[k] = r["day"]
     active = [r for r in rows if not r["state"].startswith(LESSON_DONE)]
-    if len(active) > LESSON_WARN:
-        print(f"  ⚠ {len(active)} bài học đang hiệu lực (đầu phiên chỉ nạp {LESSON_BRIEF_LIMIT} bài mới nhất) — đề xuất gộp bài "
+    loaded = [r for r in active if not r["state_full"].startswith(LESSON_MACHINE)]   # đúng bộ lọc của lessons_brief
+    if len(loaded) > LESSON_WARN:
+        print(f"  ⚠ {len(loaded)} bài học đang hiệu lực (đầu phiên chỉ nạp {LESSON_BRIEF_LIMIT} bài mới nhất) — đề xuất gộp bài "
               "na ná cho người dùng duyệt, đánh `bỏ` bài hết hiệu lực, rồi `lessons --archive`")
     for w in size_warnings():
         print(f"  ⚠ {w}")
@@ -2259,7 +2260,7 @@ def cmd_xem(args: list[str]) -> int:
             same += 1
     gone = sorted(set(known) - {x.relative_to(root).as_posix() for x in evs})
     print(f"# {len(evs)} file bằng chứng · chưa đổi (khỏi mở lại, giữ nhận xét trong sổ): {same} · mới: {len(new)} · "
-          f"đã đổi: {len(changed)} · ca sai / chưa rõ (mở lại): {len(wrong)} · mất: {len(gone)} — sổ: {so}")
+          f"đã đổi: {len(changed)} · ca sai / chưa rõ (mở lại): {len(wrong)} · mất: {len(gone)} · không đọc được: {len(locked)} — sổ: {so}")
     for tag, lst in (("MỚI", new), ("ĐỔI", changed), ("SAI", wrong)):
         for rel, h in lst:
             print(f"- {tag} `{rel}` · {h}")
@@ -2384,7 +2385,7 @@ def cmd_an_toan(args: list[str]) -> int:
        có quy tắc `được` khớp mà cụ thể hơn nó — cụm từ dài hơn, hoặc cùng cụm từ nhưng quy tắc cấm / hỏi là đối tượng `*`.
     3. Ra `được` mà còn quy tắc cấm / hỏi GẦN GIỐNG (chưa khớp ở bước 1) → hỏi. Gần giống = cả đối tượng (hoặc `*`) lẫn thao
        tác (hoặc `*`) liên quan, so trên dạng bỏ dấu thanh, với từng phần của tên / cụm ghi gộp (`safe_parts`): thao tác —
-       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự khớp cả phần đầu: test ⊂ tests) hoặc
+       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự nằm trong từ khác: test ⊂ tests, mail ⊂ email) hoặc
        chỉ khác viết liền / tách; tên — như thao tác, hoặc tên này nằm trong tên kia khi bỏ khoảng trắng (`Kho` ⊂ `Khoản
        vay` cũng hỏi).
     Tên / thao tác hỏi rỗng hoặc `*` → hỏi. File hỏng / có quy tắc sai dạng → hỏi."""
@@ -2394,12 +2395,12 @@ def cmd_an_toan(args: list[str]) -> int:
     show = lambda v: ", ".join(map(str, v)) if isinstance(v, list) else v
     sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # dãy b nằm liền trong a
 
-    pre = lambda x, w: x == w or (len(w) >= 3 and x.startswith(w))   # từ ≥ 3 ký tự khớp cả phần đầu: test ⊂ tests, testing
+    pre = lambda x, w: x == w or (len(w) >= 3 and w in x)   # từ ≥ 3 ký tự nằm trong từ khác: test ⊂ tests, mail ⊂ email
 
     def cover(a: tuple, b: tuple) -> bool:                       # mọi từ của b có trong a (không cần thứ tự, có thể chen từ)
         return bool(b) and all(any(pre(x, w) for x in a) for w in b)
 
-    def joined(a: tuple, b: tuple) -> bool:                      # b viết liền / tách khác = phần đầu của một đoạn từ liền của a
+    def joined(a: tuple, b: tuple) -> bool:                      # b viết liền / tách khác nằm trong một đoạn từ liền của a
         jb = "".join(b)
         return any(pre("".join(a[i:j]), jb) for i in range(len(a)) for j in range(i + 1, len(a) + 1))
 

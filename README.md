@@ -454,7 +454,7 @@ bằng `qa_check.py lessons --for <công đoạn>`; đầu ra giữ dưới tr�
 mục phạm vi bài học thay cho tiêu đề) và `hook_prompt` (người dùng sửa lưng → nhắc ghi `LESSONS.md`; ngữ cảnh phiên vượt `QA.md` `Ngưỡng bàn giao (token)` →
 nhắc bàn giao rồi `/clear`).
 Quyết định đã chốt tra bằng `qa_check.py decisions --for <từ khoá>` (kèm các dòng sau trỏ về), không đọc cả `DECISIONS.md`;
-bug tra bằng `bugs --for <từ khoá>`. `xem` liệt kê file bằng chứng cần mở ở vòng soát sau (mới / đổi / sổ ghi sai / mất),
+bug tra bằng `bugs --for <từ khoá>`. `xem` liệt kê file bằng chứng cần mở ở vòng soát sau (mới / đổi / sổ ghi sai / mất / không đọc được),
 `tokens` đo ngữ cảnh từ log phiên, `an-toan` tra luật an toàn dạng máy đọc trong `qa/an-toan.json` (exit 0 mới được làm).
 `qa_check.py` cũng báo: REQ/quan điểm thiếu nguồn hoặc trích dẫn không có trong file nguồn, quan điểm ngoài đặc tả chưa
 được duyệt, TC trỏ quan điểm chưa duyệt (run tự bỏ TC đó).
