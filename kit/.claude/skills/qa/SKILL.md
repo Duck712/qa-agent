@@ -131,7 +131,7 @@ Bốn thứ **luôn đúng** dù làm việc gì: không bịa · chưa rõ thì
    - File nhật ký lớn (DECISIONS, BUGS, RUNLOG, log): tra theo từ khoá (`qa_check.py decisions` / `bugs --for`, `grep`);
      file đã đọc trong phiên không đọc lại trừ khi đã đổi hoặc ngữ cảnh đã bị nén (nén làm mất nội dung đã đọc); file chung
      nhiều phiên cùng ghi → đọc lại đúng đoạn cần trước khi sửa hoặc dựa vào để kết luận.
-   - Bằng chứng: mỗi người xem mở mỗi file một lần; vòng sau mở file `xem` liệt kê + file có mô tả vừa đổi (`qa-evidence` §6).
+   - Bằng chứng: mỗi người xem mở mỗi file một lần; vòng sau theo `qa-evidence` §6.
    - Đo trước / sau khi đổi cách làm: `qa_check.py tokens` (thước đo phụ; chất lượng là thước đo chính).
 
 ## 2. Danh mục việc QA

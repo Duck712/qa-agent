@@ -93,6 +93,8 @@ def main() -> int:
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8-sig", errors="replace"))
     except ValueError:
         return 0
+    if not isinstance(payload, dict):
+        return 0
     text = unicodedata.normalize("NFC", str(payload.get("prompt") or "")).casefold()
     hits = [p for p in PATTERNS if re.search(p, text)] if (q.QA / "LESSONS.md").is_file() else []
     if hits:
@@ -105,7 +107,7 @@ def main() -> int:
               "ngoài ghi bài học, đề xuất phép kiểm bằng máy để lần sau không lặp (skill qa bai-hoc.md 「Lỗi lặp lần 2 → máy "
               "kiểm」). Không phải sửa lưng → bỏ qua nhắc này.")
     try:
-        note = handoff_note(q, payload if isinstance(payload, dict) else {})
+        note = handoff_note(q, payload)
     except Exception:                               # log lạ / QA.md lạ → im lặng, không làm hỏng tin nhắn
         note = ""
     if note:

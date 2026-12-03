@@ -1800,6 +1800,20 @@ def safe_strip(s: str) -> str:
     return unicodedata.normalize("NFC", "".join(c for c in t if unicodedata.category(c) != "Mn"))
 
 
+def safe_parts(s: str) -> list[tuple[str, ...]]:
+    """Các phần của tên / cụm từ ghi gộp (tách ở `,` `;` `|` `+` `&` `、` `，` xuống dòng, `/` — trừ endpoint mở đầu bằng `/` —
+    và từ nối hoặc / hay / và / or / and, kể cả không dấu) cộng cả cụm, mỗi phần là dãy từ ĐÃ BỎ DẤU THANH. Chỉ dùng để tìm
+    quy tắc cấm / hỏi gần giống (tách thừa chỉ làm ra `hỏi` nhiều hơn)."""
+    t = safe_clean(s).casefold()
+    sep = r"[,;|+&、，\n]|\s(?:hoặc|hay|và|or|and|hoac|va)\s" + ("" if t.strip().startswith("/") else "|/")
+    out = []
+    for p in [t] + re.split(sep, t):
+        w = tuple(safe_strip(x) for x in safe_words(p))
+        if w and w not in out:
+            out.append(w)
+    return out
+
+
 def _safe_no_dup(pairs: list) -> dict:
     keys = [k for k, _ in pairs]
     dup = sorted({k for k in keys if keys.count(k) > 1})
@@ -1811,8 +1825,8 @@ def _safe_no_dup(pairs: list) -> dict:
 def load_safe_rules() -> tuple[list[dict], str]:
     """Đọc `qa/an-toan.json` → (quy tắc đã chuẩn, lỗi). Lỗi khác rỗng → `an-toan` trả `hỏi` cho MỌI thao tác (quy tắc cấm
     ghi sai dạng mà bị bỏ qua thì quy tắc được sẽ lọt), `status` báo. Dạng đúng: `doi_tuong` = một tên (chuỗi), danh sách
-    tên, hoặc `*`; `thao_tac` = một cụm từ hoặc `*`; tên / cụm từ phải có chữ hoặc số; `muc` = được · hỏi · cấm. JSON có
-    khoá lặp → lỗi."""
+    tên, hoặc `*`; `thao_tac` = một cụm từ, hoặc `*` (chỉ cho quy tắc cấm / hỏi — quy tắc được phải ghi rõ cụm thao tác);
+    tên / cụm từ phải có chữ hoặc số; `muc` = được · hỏi · cấm. JSON có khoá lặp → lỗi."""
     try:
         data = json.loads(read(QA / "an-toan.json") or "{}", object_pairs_hook=_safe_no_dup)
     except ValueError as e:
@@ -1826,19 +1840,20 @@ def load_safe_rules() -> tuple[list[dict], str]:
         objs = [objs] if isinstance(objs, str) else objs
         act = r.get("thao_tac") if isinstance(r, dict) else None
         name_ok = lambda x: isinstance(x, str) and (x.strip() == "*" or bool(safe_words(x)))
-        ok = (isinstance(objs, list) and objs and all(name_ok(x) for x in objs) and name_ok(act)
-              and isinstance(r.get("muc"), str) and r["muc"].strip().lower() in SAFE_EXIT)
+        lvl = r["muc"].strip().lower() if isinstance(r, dict) and isinstance(r.get("muc"), str) else ""
+        ok = (isinstance(objs, list) and objs and all(name_ok(x) for x in objs) and name_ok(act) and lvl in SAFE_EXIT
+              and not (lvl == "được" and act.strip() == "*"))
         if not ok:
             bad.append(i)
             continue
-        ws = lambda x: "*" if x.strip() == "*" else safe_words(x)
-        st = lambda w: "*" if w == "*" else tuple(safe_strip(t) for t in w)
-        objs_w = [ws(x) for x in objs]
-        out.append({**r, "_objs": objs_w, "_objs_s": [st(w) for w in objs_w], "_act": ws(act), "_act_s": st(ws(act)),
-                    "_lvl": r["muc"].strip().lower()})
+        star = act.strip() == "*"
+        out.append({**r, "_objs": ["*" if x.strip() == "*" else safe_words(x) for x in objs], "_act": "*" if star else safe_words(act),
+                    "_near_objs": "*" if any(x.strip() == "*" for x in objs) else [p for x in objs for p in safe_parts(x)],
+                    "_near_act": "*" if star else safe_parts(act), "_lvl": lvl})
     if bad:
         return out, (f"quy tắc {', '.join(map(str, bad[:8]))} sai dạng (`doi_tuong`: một tên, danh sách tên, hoặc `*`; "
-                     "`thao_tac`: một cụm từ hoặc `*`; tên / cụm từ phải có chữ hoặc số; `muc`: được · hỏi · cấm)")
+                     "`thao_tac`: một cụm từ, hoặc `*` chỉ cho quy tắc cấm / hỏi — quy tắc được phải ghi rõ cụm thao tác; "
+                     "tên / cụm từ phải có chữ hoặc số; `muc`: được · hỏi · cấm)")
     return out, ""
 
 
@@ -2338,14 +2353,16 @@ def cmd_an_toan(args: list[str]) -> int:
     """Tra `qa/an-toan.json` (khi nào phải tra: skill qa-targets §3 mục 1) — luật an toàn dạng máy đọc, không dựa vào trí nhớ.
     Chỉ exit 0 mới được làm; mã khác = không được. Danh sách cho phép, khớp chính xác — gõ lệch thì chỉ có thể ra `hỏi`:
     1. So theo dãy từ `safe_words` (bỏ qua hoa thường, dấu câu, kiểu bỏ dấu xoá / xóa, ký tự vô hình; giữ dấu thanh).
-       Đối tượng khớp: tên trùng đúng, hoặc quy tắc `*`. Quy tắc `được` khớp khi cụm từ trùng ĐÚNG cả thao tác hỏi (hoặc
-       `thao_tac: *`); quy tắc cấm / hỏi khớp khi cụm từ nằm liền trong thao tác hỏi (hoặc `*`).
+       Đối tượng khớp: tên trùng đúng, hoặc quy tắc `*`. Quy tắc `được` (luôn ghi rõ cụm, không `*`) khớp khi cụm từ trùng
+       ĐÚNG cả thao tác hỏi; quy tắc cấm / hỏi khớp khi cụm từ nằm liền trong thao tác hỏi (hoặc `thao_tac: *`).
     2. Không quy tắc nào khớp → hỏi. Khớp nhiều → mức CHẶT NHẤT, trừ: quy tắc cấm / hỏi (thao_tac khác `*`) được bỏ qua khi
-       có quy tắc `được` trùng đúng thao tác hỏi và cụ thể hơn nó — cụm từ dài hơn (đối tượng tên riêng, hoặc cả hai `*`),
-       hoặc cùng cụm từ nhưng tên riêng thay cho `*`.
+       có quy tắc `được` trùng đúng thao tác hỏi và cụ thể hơn nó — cụm từ dài hơn (quy tắc được có tên riêng, hoặc cả hai
+       `*`), hoặc cùng cụm từ nhưng quy tắc được có tên riêng còn quy tắc cấm / hỏi là `*`.
     3. Ra `được` mà còn quy tắc cấm / hỏi GẦN GIỐNG (chưa khớp ở bước 1) → hỏi. Gần giống = cả đối tượng (hoặc `*`) lẫn thao
-       tác (hoặc `*`) liên quan: bỏ dấu thanh rồi dãy từ này nằm trong dãy kia (cho phép từ chen giữa, đúng thứ tự) hoặc chỉ
-       khác viết liền / tách. Bắt cả gõ không dấu, viết liền, chèn từ, tên gần giống, quy tắc ghi gộp ("Kho, Lương").
+       tác (hoặc `*`) liên quan, so trên dạng bỏ dấu thanh, với từng phần của tên / cụm ghi gộp (`safe_parts`): thao tác —
+       mọi từ của bên này có ở bên kia (không cần thứ tự, có thể chen từ; từ ≥ 3 ký tự khớp cả phần đầu: test ⊂ tests) hoặc
+       chỉ khác viết liền / tách; tên — như thao tác, hoặc tên này nằm trong tên kia khi bỏ khoảng trắng (`Kho` ⊂ `Khoản
+       vay` cũng hỏi).
     Tên / thao tác hỏi rỗng hoặc `*` → hỏi. File hỏng / có quy tắc sai dạng → hỏi."""
     if len(args) < 2:
         print("cách gọi: an-toan <đối tượng> <thao tác>", file=sys.stderr)
@@ -2353,15 +2370,16 @@ def cmd_an_toan(args: list[str]) -> int:
     show = lambda v: ", ".join(map(str, v)) if isinstance(v, list) else v
     sub = lambda a, b: bool(b) and any(a[k:k + len(b)] == b for k in range(len(a) - len(b) + 1))   # dãy b nằm liền trong a
 
-    def subseq(a: tuple, b: tuple) -> bool:                      # b là dãy con đúng thứ tự của a (cho phép từ chen giữa)
-        it = iter(a)
-        return bool(b) and all(x in it for x in b)
+    pre = lambda x, w: x == w or (len(w) >= 3 and x.startswith(w))   # từ ≥ 3 ký tự khớp cả phần đầu: test ⊂ tests, testing
 
-    def joined(a: tuple, b: tuple) -> bool:                      # b viết liền / tách khác = một đoạn từ liền của a
+    def cover(a: tuple, b: tuple) -> bool:                       # mọi từ của b có trong a (không cần thứ tự, có thể chen từ)
+        return bool(b) and all(any(pre(x, w) for x in a) for w in b)
+
+    def joined(a: tuple, b: tuple) -> bool:                      # b viết liền / tách khác = phần đầu của một đoạn từ liền của a
         jb = "".join(b)
-        return any("".join(a[i:j]) == jb for i in range(len(a)) for j in range(i + 1, len(a) + 1))
+        return any(pre("".join(a[i:j]), jb) for i in range(len(a)) for j in range(i + 1, len(a) + 1))
 
-    near = lambda a, b: subseq(a, b) or subseq(b, a) or joined(a, b) or joined(b, a)    # a, b đã bỏ dấu thanh
+    near = lambda a, b: cover(a, b) or cover(b, a) or joined(a, b) or joined(b, a)    # a, b đã bỏ dấu thanh
 
     O, A = safe_words(args[0]), safe_words(" ".join(args[1:]))
     if not O or not A or args[0].strip() == "*" or " ".join(args[1:]).strip() == "*":
@@ -2399,9 +2417,11 @@ def cmd_an_toan(args: list[str]) -> int:
     r = max(live, key=lambda x: (strict[x["_lvl"]], named(x)))
     lvl = r["_lvl"]
     if lvl == "được":                                            # bước 3: còn quy tắc cấm / hỏi gần giống → hỏi
+        Oj = "".join(Os)
+        near_obj = lambda p: near(p, Os) or "".join(p) in Oj or Oj in "".join(p)
         close = [q_ for q_ in rules if q_["_lvl"] != "được" and q_ not in M
-                 and any(o == "*" or near(o, Os) for o in q_["_objs_s"])
-                 and (q_["_act_s"] == "*" or near(q_["_act_s"], As))]
+                 and (q_["_near_objs"] == "*" or any(near_obj(p) for p in q_["_near_objs"]))
+                 and (q_["_near_act"] == "*" or any(near(p, As) for p in q_["_near_act"]))]
         if close:
             c = close[0]
             print(f"hỏi — `{args[0]}` · `{asked}` gần quy tắc {c['_lvl']}: {show(c.get('doi_tuong'))} · {c.get('thao_tac')} "

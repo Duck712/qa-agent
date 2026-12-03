@@ -65,7 +65,7 @@
 - Trước vòng 1: tự soát theo danh sách lỗi hay gặp (bài học `máy không chặn được`, lệch của các đơn vị trước — `lessons --for
   "review file test"`); chụp có khoanh ngay từ đầu để khỏi chụp lại.
 - Vòng sau chỉ soát **phần đã sửa** + phần liên quan; soát lại toàn bộ khi sửa ≥ 5 lệch **hoặc** sửa đụng số đếm / tổng /
-  phần dùng chung. Bằng chứng: theo `qa-evidence` §6 (file `xem` liệt kê + file có mô tả vừa đổi).
+  phần dùng chung. Bằng chứng: theo `qa-evidence` §6.
 - Từ vòng 2 chỉ còn lệch chính tả / trình bày / ảnh → sửa xong là đóng, không chạy thêm vòng (sửa câu kết quả, số đếm,
   kết luận → vẫn thêm vòng cho phần đó); ảnh chụp lại người làm vẫn mở xem trước khi đóng.
 - Lệch không sửa (không đồng ý) → bảng「Lệch chưa sửa」 kèm lý do, đưa người dùng duyệt.
