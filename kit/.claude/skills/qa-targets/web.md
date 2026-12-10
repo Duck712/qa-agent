@@ -61,6 +61,7 @@ kèm n. Ngưỡng do tài liệu/người dùng cho.
 |---|---|
 | Không thấy tool `browser_*` | Chưa duyệt MCP server của dự án — duyệt khi Claude Code hỏi, hoặc `/mcp` |
 | Lần đầu rất lâu | Đang tải Chromium (`npx playwright install chromium`) |
+| Máy Windows báo tài khoản bị khoá khi đang chạy test | Chrome / Edge cài trên máy (`channel:'chrome'` / `'msedge'`, kể cả chạy ẩn) mở lặp lại bằng hồ sơ tạm có thể ghi mỗi lần một lần đăng nhập sai (4625) → dồn đủ ngưỡng thì khoá. Script tự viết (kể cả script tạm): mở trình duyệt bằng `require('<dự án>/.claude/qa-scripts/qa_browser.js').launch({channel:'chrome', headless:true})` thay cho `chromium.launch()` (hồ sơ cố định; cách dùng ở đầu file). Đã khoá: dừng mọi lượt chạy, đọc 4625 (PowerShell quyền admin) xem tiến trình nào trước khi đoán. (bài học từ dự án) |
 | Ảnh không thấy trong `qa/evidence/_inbox` | `.mcp.json` còn đường dẫn tương đối — chạy lại `python3 <source>/install.py . --update` (`source` ghi trong `.claude/qa-agent.json`) |
 
 ## Bẫy khi điều khiển trình duyệt (bài học từ dự án)
